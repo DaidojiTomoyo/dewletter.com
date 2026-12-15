@@ -2,15 +2,15 @@
 
 import { useRef, type ReactNode } from "react";
 
-interface ChromeGlassCardProps {
+interface SakuraGlassCardProps {
   children: ReactNode;
   className?: string;
 }
 
-export function ChromeGlassCard({
+export function SakuraGlassCard({
   children,
   className = "",
-}: ChromeGlassCardProps) {
+}: SakuraGlassCardProps) {
   const ref = useRef<HTMLDivElement>(null);
 
   function handlePointerMove(event: React.PointerEvent<HTMLDivElement>) {
@@ -26,15 +26,15 @@ export function ChromeGlassCard({
       ref={ref}
       data-hud-interactive
       onPointerMove={handlePointerMove}
-      className={`group/chrome glass-panel pointer-events-auto overflow-hidden rounded-[26px] ${className}`}
+      className={`group/sakura sakura-panel pointer-events-auto overflow-hidden rounded-[26px] ${className}`}
     >
-      {/* Subtle Pointer-Following Platinum Sheen echoing the 3D Chrome Core */}
+      {/* Subtle Rose-Pearl Silk Hover Sheen */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 rounded-[inherit] opacity-0 transition-opacity duration-300 group-hover/chrome:opacity-100"
+        className="pointer-events-none absolute inset-0 rounded-[inherit] opacity-0 transition-opacity duration-300 group-hover/sakura:opacity-100"
         style={{
           background:
-            "radial-gradient(380px circle at var(--mx, 50%) var(--my, 50%), rgba(204, 224, 250, 0.095), transparent 65%)",
+            "radial-gradient(360px circle at var(--mx, 50%) var(--my, 50%), var(--sheen-glow), transparent 65%)",
         }}
       />
       <div className="relative z-10">{children}</div>

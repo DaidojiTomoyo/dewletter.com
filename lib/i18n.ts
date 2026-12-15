@@ -1,6 +1,8 @@
 export const LOCALES = ["zh", "en"] as const;
 export type Locale = (typeof LOCALES)[number];
 
+export type SakuraAtmosphere = "night" | "dawn";
+
 export function isLocale(value: string): value is Locale {
   return value === "zh" || value === "en";
 }
@@ -17,12 +19,14 @@ export interface SiteDictionary {
   };
   topbar: {
     github: string;
+    nightLabel: string;
+    dawnLabel: string;
   };
   chapters: Array<{
     id: "overview" | "projects" | "writing" | "about";
     num: string;
     label: string;
-    cameraTag: string;
+    stageNote: string;
   }>;
   overview: {
     eyebrow: string;
@@ -32,6 +36,7 @@ export interface SiteDictionary {
     secondaryCta: string;
     dragHint: string;
     scrollCue: string;
+    highlights: Array<{ label: string; value: string }>;
   };
   projects: {
     eyebrow: string;
@@ -68,25 +73,32 @@ const DICTIONARIES: Record<Locale, SiteDictionary> = {
   zh: {
     meta: {
       title: "Daidoji Tomoyo — dewletter.com",
-      description: "Daidoji Tomoyo 的个人空间（dewletter.com）。",
+      description: "Daidoji Tomoyo 的个人主页与创作空间（dewletter.com）。",
     },
     topbar: {
       github: "GitHub",
+      nightLabel: "夜樱",
+      dawnLabel: "晨樱",
     },
     chapters: [
-      { id: "overview", num: "01", label: "概览", cameraTag: "01 · OVERVIEW" },
-      { id: "projects", num: "02", label: "项目", cameraTag: "02 · PROJECTS" },
-      { id: "writing", num: "03", label: "文章", cameraTag: "03 · WRITING" },
-      { id: "about", num: "04", label: "关于", cameraTag: "04 · ABOUT" },
+      { id: "overview", num: "01", label: "概览", stageNote: "01 · 初萌" },
+      { id: "projects", num: "02", label: "项目", stageNote: "02 · 抽枝" },
+      { id: "writing", num: "03", label: "文章", stageNote: "03 · 繁花" },
+      { id: "about", num: "04", label: "关于", stageNote: "04 · 落英" },
     ],
     overview: {
       eyebrow: "DEWLETTER.COM",
       taglineAccent: "Craft · Code · 3D Web",
-      bio: "独立开发者，构建产品、开源项目与互动网页。",
+      bio: "独立开发者，构建产品、开源项目与有温度的互动网页。",
       primaryCta: "查看项目",
       secondaryCta: "GitHub",
-      dragHint: "拖动旋转",
+      dragHint: "向下滚动，樱枝随卷生长",
       scrollCue: "向下滚动",
+      highlights: [
+        { label: "方向", value: "独立产品 · 3D 交互" },
+        { label: "开源", value: "@DaidojiTomoyo" },
+        { label: "驱动", value: "Next.js · Three.js" },
+      ],
     },
     projects: {
       eyebrow: "02 / PROJECTS",
@@ -107,7 +119,7 @@ const DICTIONARIES: Record<Locale, SiteDictionary> = {
     },
     about: {
       eyebrow: "04 / ABOUT",
-      bio: "以工程与视觉打磨有辨识度的数字作品。",
+      bio: "以工程与审美打磨有辨识度的数字作品。",
       labels: {
         name: "名字",
         domain: "域名",
@@ -125,21 +137,28 @@ const DICTIONARIES: Record<Locale, SiteDictionary> = {
     },
     topbar: {
       github: "GitHub",
+      nightLabel: "Night",
+      dawnLabel: "Dawn",
     },
     chapters: [
-      { id: "overview", num: "01", label: "Overview", cameraTag: "01 · OVERVIEW" },
-      { id: "projects", num: "02", label: "Projects", cameraTag: "02 · PROJECTS" },
-      { id: "writing", num: "03", label: "Writing", cameraTag: "03 · WRITING" },
-      { id: "about", num: "04", label: "About", cameraTag: "04 · ABOUT" },
+      { id: "overview", num: "01", label: "Overview", stageNote: "01 · Sprout" },
+      { id: "projects", num: "02", label: "Projects", stageNote: "02 · Branch" },
+      { id: "writing", num: "03", label: "Writing", stageNote: "03 · Blossom" },
+      { id: "about", num: "04", label: "About", stageNote: "04 · Petal Drift" },
     ],
     overview: {
       eyebrow: "DEWLETTER.COM",
       taglineAccent: "Craft · Code · 3D Web",
-      bio: "Independent developer crafting products, open source & interactive web.",
+      bio: "Independent developer crafting products, open source & poetic web experiences.",
       primaryCta: "Projects",
       secondaryCta: "GitHub",
-      dragHint: "Drag to orbit",
+      dragHint: "Scroll to watch the sakura grow",
       scrollCue: "Scroll",
+      highlights: [
+        { label: "FOCUS", value: "Products · 3D Web" },
+        { label: "OPEN SOURCE", value: "@DaidojiTomoyo" },
+        { label: "STACK", value: "Next.js · Three.js" },
+      ],
     },
     projects: {
       eyebrow: "02 / PROJECTS",

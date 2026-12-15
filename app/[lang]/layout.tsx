@@ -1,15 +1,21 @@
 import type { ReactNode } from "react";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { Geist, Geist_Mono, Instrument_Serif, Syne } from "next/font/google";
+import {
+  Cormorant_Garamond,
+  Geist,
+  Geist_Mono,
+  Instrument_Serif,
+} from "next/font/google";
 import "@/app/globals.css";
 import { getDictionary, isLocale, LOCALES } from "@/lib/i18n";
 import { SITE } from "@/lib/site";
 
-const syne = Syne({
-  variable: "--font-syne",
+const cormorant = Cormorant_Garamond({
+  variable: "--font-cormorant",
   subsets: ["latin"],
-  weight: ["500", "600", "700"],
+  weight: ["400", "500", "600"],
+  style: ["normal", "italic"],
   display: "swap",
 });
 
@@ -81,9 +87,9 @@ export default async function LocaleLayout({
   return (
     <html
       lang={lang}
-      className={`${syne.variable} ${instrumentSerif.variable} ${geistSans.variable} ${geistMono.variable} dark h-full antialiased`}
+      className={`${cormorant.variable} ${instrumentSerif.variable} ${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
-      <body className="min-h-full bg-void text-fg">{children}</body>
+      <body className="min-h-full">{children}</body>
     </html>
   );
 }

@@ -1,133 +1,220 @@
 @import "tailwindcss";
 
 /* ================================================================
-   Daidoji Tomoyo (dewletter.com) — Cinematic 3D Gallery System
-   Deep Midnight Obsidian + Silky Liquid Chrome + Smoked Glass HUD
+   Daidoji Tomoyo (dewletter.com) — Dual Sakura Gallery Atmospheres
+   Default: Velvet Night Sakura (月下夜樱)
+   Toggle:  Ivory Dawn Sakura (晨雾白樱 · [data-atmosphere="dawn"])
    ================================================================ */
 
 :root {
   color-scheme: dark;
 
-  --void: #05060a;
-  --void-elevated: #0a0d14;
+  /* Velvet Night Sakura — Deep Twilight Indigo (Warm, Poetic, Never Industrial) */
+  --bg-stage: #0b0d15;
+  --bg-veil: rgba(11, 13, 21, 0.94);
+  --bg-veil-mid: rgba(11, 13, 21, 0.62);
+  --bg-panel-top: rgba(20, 22, 34, 0.8);
+  --bg-panel-bottom: rgba(12, 14, 23, 0.9);
+  --bg-panel-inner: rgba(9, 11, 19, 0.56);
+  --bg-pill: rgba(18, 20, 32, 0.74);
 
-  --fg-primary: #f4f6fa;
-  --fg-secondary: #a7b0bf;
-  --fg-muted: #6c7688;
+  --fg-primary: #f7f3f5;
+  --fg-secondary: #c7bec6;
+  --fg-muted: #988e99;
 
-  --line-subtle: rgba(235, 242, 255, 0.11);
-  --line-strong: rgba(235, 242, 255, 0.24);
-  --specular-edge: rgba(255, 255, 255, 0.19);
+  --accent: #f1bfd0;
+  --accent-strong: #f7d2df;
+  --accent-soft: rgba(241, 191, 208, 0.12);
+  --accent-border: rgba(241, 191, 208, 0.34);
 
-  --chrome-accent: #cce0fa;
-  --chrome-soft: rgba(180, 212, 255, 0.14);
+  --cta-bg: #f7f2f4;
+  --cta-fg: #141219;
+  --cta-hover: #f3cdd9;
+
+  --line-subtle: rgba(247, 234, 240, 0.12);
+  --line-strong: rgba(247, 234, 240, 0.24);
+  --specular-edge: rgba(255, 244, 248, 0.18);
+  --sheen-glow: rgba(244, 196, 214, 0.11);
+
+  --panel-shadow:
+    inset 0 1px 0 var(--specular-edge),
+    0 28px 72px -26px rgba(3, 4, 10, 0.85);
+  --pill-shadow:
+    inset 0 1px 0 rgba(255, 245, 249, 0.14),
+    0 10px 28px -14px rgba(3, 4, 10, 0.75);
+  --vignette-edge: rgba(6, 7, 13, 0.72);
+  --title-grad-from: #ffffff;
+  --title-grad-mid: #faf0f4;
+  --title-grad-to: #d8bac6;
+}
+
+[data-atmosphere="dawn"] {
+  color-scheme: light;
+
+  /* Ivory Dawn Sakura — Warm Handmade Silk Canvas */
+  --bg-stage: #f6f2ee;
+  --bg-veil: rgba(246, 242, 238, 0.94);
+  --bg-veil-mid: rgba(246, 242, 238, 0.62);
+  --bg-panel-top: rgba(255, 253, 251, 0.86);
+  --bg-panel-bottom: rgba(250, 246, 243, 0.92);
+  --bg-panel-inner: rgba(244, 238, 234, 0.7);
+  --bg-pill: rgba(255, 252, 250, 0.82);
+
+  --fg-primary: #211b1e;
+  --fg-secondary: #53474e;
+  --fg-muted: #65575f;
+
+  --accent: #b85c77;
+  --accent-strong: #9e4762;
+  --accent-soft: rgba(184, 92, 119, 0.09);
+  --accent-border: rgba(184, 92, 119, 0.28);
+
+  --cta-bg: #231c20;
+  --cta-fg: #fbf8f6;
+  --cta-hover: #3c2b33;
+
+  --line-subtle: rgba(33, 27, 30, 0.095);
+  --line-strong: rgba(33, 27, 30, 0.19);
+  --specular-edge: rgba(255, 255, 255, 0.95);
+  --sheen-glow: rgba(196, 112, 138, 0.1);
+
+  --panel-shadow:
+    inset 0 1px 0 var(--specular-edge),
+    0 24px 64px -26px rgba(48, 30, 38, 0.14);
+  --pill-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.9),
+    0 8px 24px -12px rgba(48, 30, 38, 0.12);
+  --vignette-edge: rgba(226, 216, 212, 0.45);
+  --title-grad-from: #1f191c;
+  --title-grad-mid: #2f2329;
+  --title-grad-to: #6e4e5c;
 }
 
 @theme inline {
-  --color-void: var(--void);
-  --color-void-elevated: var(--void-elevated);
+  --color-stage: var(--bg-stage);
   --color-fg: var(--fg-primary);
   --color-fg-soft: var(--fg-secondary);
   --color-fg-muted: var(--fg-muted);
+  --color-accent: var(--accent);
+  --color-accent-strong: var(--accent-strong);
+  --color-accent-soft: var(--accent-soft);
+  --color-accent-border: var(--accent-border);
+  --color-cta: var(--cta-bg);
+  --color-cta-fg: var(--cta-fg);
+  --color-cta-hover: var(--cta-hover);
   --color-line: var(--line-subtle);
   --color-line-strong: var(--line-strong);
-  --color-chrome: var(--chrome-accent);
-  --color-chrome-soft: var(--chrome-soft);
 
-  --font-display: var(--font-syne), var(--font-geist-sans), "PingFang SC", "Noto Sans SC", system-ui, sans-serif;
+  --font-display: var(--font-cormorant), "Songti SC", "STSong", Georgia, serif;
   --font-accent: var(--font-instrument-serif), "Songti SC", Georgia, serif;
   --font-sans: var(--font-geist-sans), "PingFang SC", "Hiragino Sans GB", "Noto Sans SC", system-ui, sans-serif;
   --font-mono: var(--font-geist-mono), ui-monospace, SFMono-Regular, monospace;
 }
 
 html {
-  background-color: var(--void);
+  background-color: var(--bg-stage);
   color: var(--fg-primary);
   text-autospace: normal;
   scroll-behavior: smooth;
 }
 
 html:lang(zh) {
-  --body-leading: 1.82;
+  --body-leading: 1.84;
 }
 
 html:lang(en) {
-  --body-leading: 1.64;
+  --body-leading: 1.66;
 }
 
 body {
-  background-color: var(--void);
+  background-color: var(--bg-stage);
   color: var(--fg-primary);
   font-family: var(--font-sans);
   line-height: var(--body-leading);
   overflow-x: clip;
+  transition: background-color 450ms ease, color 350ms ease;
 }
 
 ::selection {
-  background-color: rgba(204, 224, 250, 0.24);
-  color: #ffffff;
+  background-color: var(--accent-soft);
+  color: var(--accent);
 }
 
-/* Luxury Smoked Optical Glass Panel with Subtle Specular Top Bevel */
-.glass-panel {
+/* Soft Silk-Glass Card (adapts seamlessly to Night & Dawn) */
+.sakura-panel {
   position: relative;
   background: linear-gradient(
-    150deg,
-    rgba(18, 22, 32, 0.78) 0%,
-    rgba(9, 11, 17, 0.88) 55%,
-    rgba(7, 9, 14, 0.92) 100%
+    152deg,
+    var(--bg-panel-top) 0%,
+    var(--bg-panel-bottom) 100%
   );
-  backdrop-filter: blur(28px) saturate(155%);
-  -webkit-backdrop-filter: blur(28px) saturate(155%);
-  border: 1px solid rgba(235, 242, 255, 0.13);
-  box-shadow:
-    inset 0 1px 0 var(--specular-edge),
-    inset 0 0 0 1px rgba(255, 255, 255, 0.025),
-    0 32px 84px -24px rgba(0, 0, 0, 0.92);
+  backdrop-filter: blur(26px) saturate(145%);
+  -webkit-backdrop-filter: blur(26px) saturate(145%);
+  border: 1px solid var(--line-subtle);
+  box-shadow: var(--panel-shadow);
   transition:
     border-color 280ms cubic-bezier(0.22, 1, 0.36, 1),
-    box-shadow 300ms cubic-bezier(0.22, 1, 0.36, 1);
+    background 400ms ease,
+    box-shadow 350ms ease;
 }
 
-.glass-panel:hover {
-  border-color: rgba(204, 224, 250, 0.24);
+.sakura-panel:hover {
+  border-color: var(--accent-border);
 }
 
-.glass-pill {
-  background: rgba(13, 16, 24, 0.72);
-  backdrop-filter: blur(20px) saturate(160%);
-  -webkit-backdrop-filter: blur(20px) saturate(160%);
-  border: 1px solid rgba(235, 242, 255, 0.12);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.14),
-    0 10px 30px -14px rgba(0, 0, 0, 0.75);
+.sakura-pill {
+  background: var(--bg-pill);
+  backdrop-filter: blur(18px) saturate(150%);
+  -webkit-backdrop-filter: blur(18px) saturate(150%);
+  border: 1px solid var(--line-subtle);
+  box-shadow: var(--pill-shadow);
+  transition:
+    background-color 350ms ease,
+    border-color 240ms ease,
+    color 240ms ease;
 }
 
-/* Liquid Platinum Gradient Headline */
-.chrome-text {
+.sakura-title {
   background: linear-gradient(
     180deg,
-    #ffffff 0%,
-    #ecf2fb 48%,
-    #a5b6cf 100%
+    var(--title-grad-from) 0%,
+    var(--title-grad-mid) 54%,
+    var(--title-grad-to) 100%
   );
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
 }
 
-/* Subtle Film Grain & Deep Cinema Vignette */
-.cinema-grain {
-  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 240 240' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='1'/%3E%3C/svg%3E");
-  opacity: 0.028;
+.header-veil {
+  background: linear-gradient(
+    to bottom,
+    var(--bg-veil) 0%,
+    var(--bg-veil-mid) 52%,
+    transparent 100%
+  );
 }
 
-.cinema-vignette {
-  background: radial-gradient(
-    78% 74% at 50% 48%,
-    transparent 42%,
-    rgba(3, 4, 8, 0.76) 100%
+.mobile-scrim {
+  background: linear-gradient(
+    to top,
+    var(--bg-veil) 0%,
+    var(--bg-veil-mid) 58%,
+    transparent 100%
   );
+}
+
+.sakura-vignette {
+  background: radial-gradient(
+    82% 76% at 50% 48%,
+    transparent 44%,
+    var(--vignette-edge) 100%
+  );
+}
+
+.silk-grain {
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 240 240' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='1'/%3E%3C/svg%3E");
+  opacity: 0.025;
 }
 
 .tabular-mono {
@@ -135,22 +222,17 @@ body {
   font-variant-numeric: tabular-nums;
 }
 
-/* Subtle Scrollbar Styling */
 ::-webkit-scrollbar {
   width: 6px;
 }
 
 ::-webkit-scrollbar-track {
-  background: #05060a;
+  background: var(--bg-stage);
 }
 
 ::-webkit-scrollbar-thumb {
-  background: rgba(204, 224, 250, 0.18);
+  background: var(--accent-border);
   border-radius: 999px;
-}
-
-::-webkit-scrollbar-thumb:hover {
-  background: rgba(204, 224, 250, 0.34);
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -3,8 +3,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { motion } from "motion/react";
-import { ArrowUpRight } from "lucide-react";
-import { SculptureStage3D } from "@/components/scene/SculptureStage3D";
+import { ArrowUpRight, Moon, Sun } from "lucide-react";
+import { SakuraStage3D } from "@/components/scene/SakuraStage3D";
 import {
   AboutPanel,
   OverviewPanel,
@@ -14,6 +14,7 @@ import {
 import {
   persistLocaleCookie,
   type Locale,
+  type SakuraAtmosphere,
   type SiteDictionary,
 } from "@/lib/i18n";
 import { SITE } from "@/lib/site";
@@ -25,8 +26,18 @@ interface HomeScroll3DProps {
 
 const CHAPTER_COUNT = 4;
 
+function applyAtmosphereAttr(mode: SakuraAtmosphere) {
+  if (typeof document === "undefined") return;
+  if (mode === "dawn") {
+    document.documentElement.setAttribute("data-atmosphere", "dawn");
+  } else {
+    document.documentElement.removeAttribute("data-atmosphere");
+  }
+}
+
 export function HomeScroll3D({ locale, dict }: HomeScroll3DProps) {
   const router = useRouter();
+  const [atmosphere, setAtmosphere] = useState<SakuraAtmosphere>("night");
   const [activeChapter, setActiveChapter] = useState(0);
   const progressRef = useRef<number>(0);
   const progressBarRef = useRef<HTMLDivElement>(null);
@@ -36,6 +47,16 @@ export function HomeScroll3D({ locale, dict }: HomeScroll3DProps) {
     null,
     null,
   ]);
+
+  const handleAtmosphereToggle = useCallback((next: SakuraAtmosphere) => {
+    setAtmosphere(next);
+    applyAtmosphereAttr(next);
+    try {
+      window.localStorage.setItem("dewletter-sakura-mode", next);
+    } catch {
+      // Ignore storage errors in private mode
+    }
+  }, []);
 
   const scrollToChapter = useCallback((index: number) => {
     const clamped = Math.max(0, Math.min(CHAPTER_COUNT - 1, index));
@@ -55,7 +76,20 @@ export function HomeScroll3D({ locale, dict }: HomeScroll3DProps) {
     router.push(`/${target}`);
   }
 
-  // Continuous real-time scroll progress driving 3D camera + top hairline bar
+  // Sync saved atmosphere preference cleanly on mount
+  useEffect(() => {
+    try {
+      const saved = window.localStorage.getItem("dewletter-sakura-mode");
+      if (saved === "dawn") {
+        applyAtmosphereAttr("dawn");
+        window.requestAnimationFrame(() => setAtmosphere("dawn"));
+      }
+    } catch {
+      // Ignore storage failures
+    }
+  }, []);
+
+  // Continuous scroll progress driving 4-Act 3D Sakura Bloom + Progress Hairline
   useEffect(() => {
     function updateFromScroll() {
       const maxScroll = Math.max(
@@ -86,78 +120,84 @@ export function HomeScroll3D({ locale, dict }: HomeScroll3DProps) {
   const currentChapterMeta = dict.chapters[activeChapter] ?? dict.chapters[0];
 
   return (
-    <div className="relative min-h-[420dvh] w-full bg-void text-fg">
-      {/* Ultra-fine Top Scroll Progress Hairline */}
+    <div className="relative w-full bg-stage text-fg transition-colors duration-500">
+      {/* Ultra-Fine Top Scroll Progress Hairline */}
       <div
         aria-hidden="true"
-        className="pointer-events-none fixed inset-x-0 top-0 z-50 h-[1.5px] bg-white/[0.04]"
+        className="pointer-events-none fixed inset-x-0 top-0 z-50 h-[2px] bg-line/40"
       >
         <div
           ref={progressBarRef}
-          className="h-full origin-left bg-gradient-to-r from-chrome/40 via-chrome to-white"
+          className="h-full origin-left bg-accent"
           style={{ transform: "scaleX(0)" }}
         />
       </div>
 
-      {/* Real-time Three.js Silky Liquid Chrome & Refractive Glass 3D Stage */}
-      <SculptureStage3D progressRef={progressRef} />
+      {/* Real-Time Three.js Jade-Velvet 3D Sakura Left-Stage Narrative */}
+      <SakuraStage3D progressRef={progressRef} atmosphere={atmosphere} />
 
-      {/* Cinema Vignette, Mobile Contrast Scrim & Subtle Grain */}
+      {/* Atmospheric Vignette, Top Header Veil, Mobile Lower Scrim & Fine Silk Grain */}
       <div
         aria-hidden="true"
-        className="cinema-vignette pointer-events-none fixed inset-0 z-10"
+        className="sakura-vignette pointer-events-none fixed inset-0 z-10"
       />
       <div
         aria-hidden="true"
-        className="pointer-events-none fixed inset-x-0 bottom-0 z-10 h-[56vh] bg-gradient-to-t from-void/95 via-void/60 to-transparent lg:hidden"
+        className="header-veil pointer-events-none fixed inset-x-0 top-0 z-30 h-28"
       />
       <div
         aria-hidden="true"
-        className="cinema-grain pointer-events-none fixed inset-0 z-10"
+        className="mobile-scrim pointer-events-none fixed inset-x-0 bottom-0 z-10 h-[56vh] lg:hidden"
+      />
+      <div
+        aria-hidden="true"
+        className="silk-grain pointer-events-none fixed inset-0 z-10"
       />
 
-      {/* CLEAN FIXED TOP NAVIGATION BAR */}
+      {/* CLEAN FIXED TOP BAR WITH NIGHT/DAWN ATMOSPHERE COMPARISON SWITCH */}
       <header className="pointer-events-none fixed inset-x-0 top-0 z-40 px-4 pt-4 sm:px-8 sm:pt-6">
-        <div className="mx-auto flex max-w-[1360px] items-center justify-between gap-3">
-          {/* Left: Brand Monogram + Name */}
+        <div className="mx-auto flex max-w-[1360px] items-center justify-between gap-2.5 sm:gap-3">
+          {/* Left: Five-Petal Sakura Emblem + Name */}
           <button
             type="button"
             onClick={() => scrollToChapter(0)}
             className="pointer-events-auto group flex shrink-0 cursor-pointer items-center gap-2.5 text-left"
           >
-            <span className="glass-pill flex h-8 w-8 shrink-0 items-center justify-center rounded-full transition-colors group-hover:border-chrome/50">
+            <span className="sakura-pill flex h-8 w-8 shrink-0 items-center justify-center rounded-full transition-colors group-hover:border-accent-border">
               <svg
                 viewBox="0 0 24 24"
                 fill="none"
                 aria-hidden="true"
-                className="h-3.5 w-3.5 text-chrome"
+                className="h-4 w-4 text-accent"
               >
-                <polygon
-                  points="12,3 20,12 12,21 4,12"
-                  stroke="currentColor"
-                  strokeWidth="1.4"
-                />
-                <polygon
-                  points="12,7.5 16,12 12,16.5 8,12"
-                  fill="currentColor"
-                  opacity="0.88"
-                />
+                <g transform="translate(12 12)">
+                  {[0, 72, 144, 216, 288].map((deg) => (
+                    <path
+                      key={deg}
+                      d="M0 -1.2 C-1.8 -3.6 -2.6 -6.6 -1.2 -8.4 C-0.6 -8.8 -0.2 -8.1 0 -7.3 C0.2 -8.1 0.6 -8.8 1.2 -8.4 C2.6 -6.6 1.8 -3.6 0 -1.2Z"
+                      fill="currentColor"
+                      fillOpacity="0.9"
+                      transform={`rotate(${deg})`}
+                    />
+                  ))}
+                  <circle r="1.4" fill="currentColor" />
+                </g>
               </svg>
             </span>
             <div className="leading-none">
-              <div className="font-display whitespace-nowrap text-xs font-semibold tracking-[0.06em] text-fg sm:text-[13px]">
+              <div className="font-display whitespace-nowrap text-sm font-medium tracking-[0.03em] text-fg sm:text-[15px]">
                 {SITE.name}
               </div>
-              <div className="tabular-mono mt-1 whitespace-nowrap text-[9.5px] tracking-[0.14em] text-fg-muted">
+              <div className="tabular-mono mt-0.5 whitespace-nowrap text-[9.5px] tracking-[0.14em] text-fg-muted">
                 {SITE.domain}
               </div>
             </div>
           </button>
 
-          {/* Center (Desktop): Sleek Frosted Chapter Pill Navigation */}
+          {/* Center (Desktop): Frosted Chapter Navigation Pill */}
           <nav
             aria-label="Chapters"
-            className="glass-pill pointer-events-auto hidden items-center gap-0.5 rounded-full p-1 md:inline-flex"
+            className="sakura-pill pointer-events-auto hidden items-center gap-0.5 rounded-full p-1 lg:inline-flex"
           >
             {dict.chapters.map((chapter, idx) => {
               const active = idx === activeChapter;
@@ -178,12 +218,12 @@ export function HomeScroll3D({ locale, dict }: HomeScroll3DProps) {
                         stiffness: 400,
                         damping: 34,
                       }}
-                      className="absolute inset-0 rounded-full border border-line-strong bg-white/[0.09]"
+                      className="absolute inset-0 rounded-full border border-accent-border bg-accent-soft"
                     />
                   ) : null}
                   <span
                     className={`tabular-mono relative z-10 text-[10px] ${
-                      active ? "text-chrome" : "text-fg-muted"
+                      active ? "text-accent" : "text-fg-muted"
                     }`}
                   >
                     {chapter.num}
@@ -196,12 +236,60 @@ export function HomeScroll3D({ locale, dict }: HomeScroll3DProps) {
             })}
           </nav>
 
-          {/* Right: Bilingual Switch + GitHub */}
-          <div className="pointer-events-auto flex shrink-0 items-center gap-2 sm:gap-3">
+          {/* Right: Night/Dawn Atmosphere Toggle + Bilingual Switch + GitHub */}
+          <div className="pointer-events-auto flex shrink-0 items-center gap-1.5 sm:gap-2.5">
+            {/* Night / Dawn Comparison Switcher */}
+            <div
+              role="group"
+              aria-label="Atmosphere"
+              className="sakura-pill inline-flex items-center rounded-full p-0.5 text-[11px]"
+            >
+              {(["night", "dawn"] as const).map((mode) => {
+                const selected = atmosphere === mode;
+                return (
+                  <button
+                    key={mode}
+                    type="button"
+                    onClick={() => handleAtmosphereToggle(mode)}
+                    className={`relative inline-flex cursor-pointer items-center gap-1 whitespace-nowrap rounded-full px-2.5 py-1 transition-colors ${
+                      selected
+                        ? "text-cta-fg"
+                        : "text-fg-muted hover:text-fg-soft"
+                    }`}
+                  >
+                    {selected ? (
+                      <motion.span
+                        layoutId="atmosphere-pill"
+                        transition={{
+                          type: "spring",
+                          stiffness: 420,
+                          damping: 34,
+                        }}
+                        className="absolute inset-0 rounded-full bg-cta"
+                      />
+                    ) : null}
+                    <span className="relative z-10 inline-flex items-center gap-1">
+                      {mode === "night" ? (
+                        <Moon className="h-3 w-3" strokeWidth={1.7} />
+                      ) : (
+                        <Sun className="h-3 w-3" strokeWidth={1.7} />
+                      )}
+                      <span className="hidden sm:inline">
+                        {mode === "night"
+                          ? dict.topbar.nightLabel
+                          : dict.topbar.dawnLabel}
+                      </span>
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* Bilingual Toggle */}
             <div
               role="group"
               aria-label="Language"
-              className="glass-pill tabular-mono inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[11px]"
+              className="sakura-pill tabular-mono inline-flex items-center gap-1.5 rounded-full px-2.5 py-1.5 text-[11px] sm:px-3"
             >
               {(["zh", "en"] as const).map((code, idx) => {
                 const active = locale === code;
@@ -226,128 +314,169 @@ export function HomeScroll3D({ locale, dict }: HomeScroll3DProps) {
               href={SITE.githubUrl}
               target="_blank"
               rel="noreferrer"
-              className="glass-pill group inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs text-fg-soft transition-colors hover:border-line-strong hover:text-fg sm:px-3.5"
+              className="sakura-pill group hidden items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs text-fg-soft transition-colors hover:border-accent-border hover:text-fg sm:inline-flex"
             >
               <span>{dict.topbar.github}</span>
-              <ArrowUpRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-chrome" />
+              <ArrowUpRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-accent" />
             </a>
           </div>
         </div>
       </header>
 
       {/* ============================================================
-          SCROLL-DRIVEN 3D NARRATIVE CHAPTERS
+          UNIFIED RIGHT-COLUMN SCROLL NARRATIVE (Left Half = Pure 3D Sakura)
          ============================================================ */}
       <main className="pointer-events-none relative z-20">
-        {/* CHAPTER 01: Overview (Left Hero, Sculpture on Right) */}
+        {/* ACT 01: Overview (Awakening) */}
         <section
           ref={(el) => {
             sectionRefs.current[0] = el;
           }}
-          className="relative flex min-h-dvh items-end px-5 pt-24 pb-16 sm:px-10 lg:items-center lg:px-14"
+          className="relative flex min-h-dvh items-end px-5 pt-24 pb-24 sm:px-10 md:pb-16 lg:items-center lg:px-14"
         >
-          <div className="mx-auto w-full max-w-[1320px]">
-            <OverviewPanel
-              dict={dict}
-              onExploreProjects={() => scrollToChapter(1)}
-            />
+          <div className="mx-auto flex w-full max-w-[1320px] lg:justify-end">
+            <div className="w-full lg:w-[49%]">
+              <OverviewPanel
+                dict={dict}
+                onExploreProjects={() => scrollToChapter(1)}
+              />
+            </div>
           </div>
 
-          {/* Minimalist Vertical Scroll Cue Beacon (Desktop Bottom Center) */}
+          {/* Minimalist Vertical Scroll Cue Beacon */}
           <button
             type="button"
             onClick={() => scrollToChapter(1)}
             className="pointer-events-auto group absolute bottom-7 left-1/2 hidden -translate-x-1/2 cursor-pointer flex-col items-center gap-2 lg:flex"
           >
-            <span className="tabular-mono text-[10px] uppercase tracking-[0.18em] text-fg-muted transition-colors group-hover:text-chrome">
+            <span className="tabular-mono text-[10px] uppercase tracking-[0.18em] text-fg-muted transition-colors group-hover:text-accent">
               {dict.overview.scrollCue}
             </span>
             <span className="relative h-9 w-px overflow-hidden bg-line">
               <motion.span
                 animate={{ y: ["-100%", "140%"] }}
                 transition={{
-                  duration: 2.2,
+                  duration: 2.3,
                   repeat: Infinity,
                   ease: [0.45, 0, 0.2, 1],
                 }}
-                className="absolute inset-x-0 top-0 h-4 bg-gradient-to-b from-transparent via-chrome to-transparent"
+                className="absolute inset-x-0 top-0 h-4 bg-gradient-to-b from-transparent via-accent to-transparent"
               />
             </span>
           </button>
         </section>
 
-        {/* CHAPTER 02: Projects (Right Plane, Sculpture Orbits to Left) */}
+        {/* ACT 02: Projects (Full Bloom) */}
         <section
           ref={(el) => {
             sectionRefs.current[1] = el;
           }}
-          className="flex min-h-[108dvh] items-center px-5 py-24 sm:px-10 lg:px-14"
+          className="flex min-h-[86dvh] items-center px-5 py-16 sm:px-10 lg:min-h-[94dvh] lg:px-14 lg:py-20"
         >
-          <div className="mx-auto flex w-full max-w-[1320px] justify-end">
+          <div className="mx-auto flex w-full max-w-[1320px] lg:justify-end">
             <motion.div
-              initial={{ opacity: 0, y: 28 }}
+              initial={{ opacity: 0, y: 24 }}
               whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: false, amount: 0.3 }}
-              transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1] }}
-              className="w-full max-w-md"
+              viewport={{ once: false, amount: 0.16 }}
+              transition={{ duration: 0.65, ease: [0.22, 1, 0.36, 1] }}
+              className="w-full lg:w-[49%]"
             >
               <ProjectsPanel dict={dict} />
             </motion.div>
           </div>
         </section>
 
-        {/* CHAPTER 03: Writing (Left Plane, Elevated Right Vista) */}
+        {/* ACT 03: Writing (Petal Drift / Sakura Fubuki) */}
         <section
           ref={(el) => {
             sectionRefs.current[2] = el;
           }}
-          className="flex min-h-[108dvh] items-center px-5 py-24 sm:px-10 lg:px-14"
+          className="flex min-h-[82dvh] items-center px-5 py-16 sm:px-10 lg:min-h-[90dvh] lg:px-14 lg:py-20"
         >
-          <div className="mx-auto flex w-full max-w-[1320px] justify-start">
+          <div className="mx-auto flex w-full max-w-[1320px] lg:justify-end">
             <motion.div
-              initial={{ opacity: 0, y: 28 }}
+              initial={{ opacity: 0, y: 24 }}
               whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: false, amount: 0.3 }}
-              transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1] }}
-              className="w-full max-w-sm"
+              viewport={{ once: false, amount: 0.16 }}
+              transition={{ duration: 0.65, ease: [0.22, 1, 0.36, 1] }}
+              className="w-full lg:w-[49%]"
             >
               <WritingPanel dict={dict} />
             </motion.div>
           </div>
         </section>
 
-        {/* CHAPTER 04: About & Links (Lower-Center, Crowned by Sculpture Above!) */}
+        {/* ACT 04: About (Quiet Stillness) */}
         <section
           ref={(el) => {
             sectionRefs.current[3] = el;
           }}
-          className="flex min-h-dvh items-end justify-center px-5 pt-48 pb-12 sm:px-10 sm:pb-16 lg:px-14"
+          className="flex min-h-[86dvh] items-center px-5 pt-16 pb-28 sm:px-10 md:pb-20 lg:min-h-[94dvh] lg:px-14"
         >
-          <motion.div
-            initial={{ opacity: 0, y: 28 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: false, amount: 0.25 }}
-            transition={{ duration: 0.75, ease: [0.22, 1, 0.36, 1] }}
-            className="w-full max-w-lg"
-          >
-            <AboutPanel
-              dict={dict}
-              onBackToTop={() => scrollToChapter(0)}
-            />
-          </motion.div>
+          <div className="mx-auto flex w-full max-w-[1320px] lg:justify-end">
+            <motion.div
+              initial={{ opacity: 0, y: 24 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: false, amount: 0.16 }}
+              transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1] }}
+              className="w-full lg:w-[49%]"
+            >
+              <AboutPanel
+                dict={dict}
+                onBackToTop={() => scrollToChapter(0)}
+              />
+            </motion.div>
+          </div>
         </section>
       </main>
 
-      {/* Bottom-Left Subtle Telemetry Stamp (Desktop) */}
+      {/* Compact Floating Mobile Chapter Pill (< lg) */}
+      <nav
+        aria-label="Mobile chapter navigation"
+        data-hud-interactive
+        className="sakura-pill pointer-events-auto fixed bottom-4 left-1/2 z-40 inline-flex -translate-x-1/2 items-center gap-1 rounded-full p-1 lg:hidden"
+      >
+        {dict.chapters.map((chapter, idx) => {
+          const active = idx === activeChapter;
+          return (
+            <button
+              key={chapter.id}
+              type="button"
+              onClick={() => scrollToChapter(idx)}
+              aria-label={`${chapter.num} ${chapter.label}`}
+              className={`relative flex shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-full border px-3 py-1.5 text-xs transition-colors ${
+                active
+                  ? "border-accent-border bg-accent-soft text-fg"
+                  : "border-transparent text-fg-muted hover:text-fg-soft"
+              }`}
+            >
+              <span
+                className={`tabular-mono relative z-10 text-[10px] ${
+                  active ? "text-accent" : "text-fg-muted"
+                }`}
+              >
+                {chapter.num}
+              </span>
+              {active ? (
+                <span className="relative z-10 text-[11px] font-medium">
+                  {chapter.label}
+                </span>
+              ) : null}
+            </button>
+          );
+        })}
+      </nav>
+
+      {/* Bottom-Left Subtle Poetic Stage Note (clears DevTools badge at left-20) */}
       <div
         aria-hidden="true"
-        className="tabular-mono pointer-events-none fixed bottom-6 left-8 z-30 hidden items-center gap-2.5 text-[10px] tracking-[0.16em] text-fg-muted lg:flex"
+        className="tabular-mono pointer-events-none fixed bottom-6 left-20 z-30 hidden items-center gap-2.5 text-[10.5px] tracking-[0.14em] text-fg-muted lg:flex"
       >
-        <span className="h-1.5 w-1.5 rounded-full bg-chrome/75" />
-        <span className="text-chrome/90">{currentChapterMeta.cameraTag}</span>
+        <span className="h-1.5 w-1.5 rounded-full bg-accent" />
+        <span className="text-fg-soft">{currentChapterMeta.stageNote}</span>
       </div>
 
-      {/* Right-Edge Spatial Scroll Rail (Desktop) */}
+      {/* Right-Edge Minimalist Spatial Progress Rail */}
       <aside
         aria-label="Scroll Progress Rail"
         className="pointer-events-none fixed top-1/2 right-6 z-30 hidden -translate-y-1/2 flex-col items-end gap-3.5 lg:flex"
@@ -361,13 +490,13 @@ export function HomeScroll3D({ locale, dict }: HomeScroll3DProps) {
               onClick={() => scrollToChapter(idx)}
               className="pointer-events-auto group flex cursor-pointer items-center gap-2.5"
             >
-              <span className="tabular-mono text-[10px] tracking-[0.12em] text-chrome opacity-0 transition-opacity duration-200 group-hover:opacity-100">
+              <span className="tabular-mono text-[10px] tracking-[0.12em] text-accent opacity-0 transition-opacity duration-200 group-hover:opacity-100">
                 {chapter.num} {chapter.label}
               </span>
               <span
                 className={`block h-px transition-all duration-300 ${
                   active
-                    ? "w-7 bg-chrome"
+                    ? "w-7 bg-accent"
                     : "w-3 bg-line-strong group-hover:w-5 group-hover:bg-fg-soft"
                 }`}
               />
