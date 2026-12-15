@@ -7,4 +7,14 @@ export const SITE = {
   repoName: "dewletter.com",
   repoFullName: "DaidojiTomoyo/dewletter.com",
   repoUrl: "https://github.com/DaidojiTomoyo/dewletter.com",
+  year: 2026,
+  marqueeItems: [
+    { text: "Daidoji Tomoyo", style: "serif" },
+    { text: "DEWLETTER.COM", style: "mono" },
+    { text: "Next.js", style: "mono" },
+    { text: "Three.js", style: "serif" },
+    { text: "WebGL", style: "mono" },
+    { text: "Cloudflare", style: "mono" },
+    { text: "GitHub", style: "serif" },
+  ],
 } as const;

@@ -5,15 +5,15 @@ import { useRouter } from "next/navigation";
 import { motion } from "motion/react";
 import { ArrowUpRight, Moon, Sun } from "lucide-react";
 import { SakuraStage3D } from "@/components/scene/SakuraStage3D";
-import {
-  AboutPanel,
-  OverviewPanel,
-  ProjectsPanel,
-  WritingPanel,
-} from "@/components/scene/ChapterPanels";
+import { OverviewPanel } from "@/components/scene/ChapterPanels";
+import { SakuraMark } from "@/components/site/SakuraMark";
+import { MarqueeBand } from "@/components/site/MarqueeBand";
+import { AboutSection, ProjectsSection } from "@/components/site/WebsiteSections";
+import { SiteFooter } from "@/components/site/SiteFooter";
 import {
   persistLocaleCookie,
   type Locale,
+  type NavSectionId,
   type SakuraAtmosphere,
   type SiteDictionary,
 } from "@/lib/i18n";
@@ -23,8 +23,6 @@ interface HomeScroll3DProps {
   locale: Locale;
   dict: SiteDictionary;
 }
-
-const CHAPTER_COUNT = 4;
 
 function applyAtmosphereAttr(mode: SakuraAtmosphere) {
   if (typeof document === "undefined") return;
@@ -38,15 +36,12 @@ function applyAtmosphereAttr(mode: SakuraAtmosphere) {
 export function HomeScroll3D({ locale, dict }: HomeScroll3DProps) {
   const router = useRouter();
   const [atmosphere, setAtmosphere] = useState<SakuraAtmosphere>("night");
-  const [activeChapter, setActiveChapter] = useState(0);
+  const [activeSection, setActiveSection] = useState<NavSectionId>("overview");
+  const [isScrolled, setIsScrolled] = useState(false);
+  const [mobileNavHidden, setMobileNavHidden] = useState(false);
+
   const progressRef = useRef<number>(0);
   const progressBarRef = useRef<HTMLDivElement>(null);
-  const sectionRefs = useRef<Array<HTMLElement | null>>([
-    null,
-    null,
-    null,
-    null,
-  ]);
 
   const handleAtmosphereToggle = useCallback((next: SakuraAtmosphere) => {
     setAtmosphere(next);
@@ -58,23 +53,25 @@ export function HomeScroll3D({ locale, dict }: HomeScroll3DProps) {
     }
   }, []);
 
-  const scrollToChapter = useCallback((index: number) => {
-    const clamped = Math.max(0, Math.min(CHAPTER_COUNT - 1, index));
-    if (clamped === 0) {
+  const navigateToSection = useCallback((id: NavSectionId) => {
+    if (id === "overview") {
       window.scrollTo({ top: 0, behavior: "smooth" });
       return;
     }
-    const target = sectionRefs.current[clamped];
+    const target = document.getElementById(id);
     if (target) {
       target.scrollIntoView({ behavior: "smooth" });
     }
   }, []);
 
-  function handleLocaleSwitch(target: Locale) {
-    if (target === locale) return;
-    persistLocaleCookie(target);
-    router.push(`/${target}`);
-  }
+  const handleLocaleSwitch = useCallback(
+    (target: Locale) => {
+      if (target === locale) return;
+      persistLocaleCookie(target);
+      router.push(`/${target}`);
+    },
+    [locale, router]
+  );
 
   // Sync saved atmosphere preference cleanly on mount
   useEffect(() => {
@@ -89,39 +86,71 @@ export function HomeScroll3D({ locale, dict }: HomeScroll3DProps) {
     }
   }, []);
 
-  // Continuous scroll progress driving 4-Act 3D Sakura Bloom + Progress Hairline
+  // Full-Page Scroll drives the Immersive 3D Sakura Tree (0 -> 1), Scroll Spy & Header Shield
   useEffect(() => {
+    let lastScrollY = window.scrollY;
+    let idleTimer: number | null = null;
+    const sectionOrder: NavSectionId[] = ["overview", "projects", "about"];
+
     function updateFromScroll() {
+      const currentY = window.scrollY;
+      const vh = Math.max(1, window.innerHeight);
       const maxScroll = Math.max(
         1,
-        document.documentElement.scrollHeight - window.innerHeight
+        document.documentElement.scrollHeight - vh
       );
-      const ratio = Math.max(0, Math.min(1, window.scrollY / maxScroll));
-      const continuous = ratio * (CHAPTER_COUNT - 1);
-      progressRef.current = continuous;
+      const docRatio = Math.max(0, Math.min(1, currentY / maxScroll));
+      progressRef.current = docRatio;
 
       if (progressBarRef.current) {
-        progressBarRef.current.style.transform = `scaleX(${ratio})`;
+        progressBarRef.current.style.transform = `scaleX(${docRatio})`;
       }
 
-      const nearest = Math.round(continuous);
-      setActiveChapter((prev) => (prev === nearest ? prev : nearest));
+      const probeY = vh * 0.4;
+      let currentSection: NavSectionId = "overview";
+      for (const id of sectionOrder) {
+        const el = document.getElementById(id);
+        if (!el) continue;
+        if (el.getBoundingClientRect().top <= probeY) {
+          currentSection = id;
+        }
+      }
+      setActiveSection((prev) =>
+        prev === currentSection ? prev : currentSection
+      );
+
+      const scrolledNow = currentY > 8;
+      setIsScrolled((prev) => (prev === scrolledNow ? prev : scrolledNow));
+
+      if (idleTimer !== null) {
+        window.clearTimeout(idleTimer);
+      }
+      if (currentY <= 40 || currentY < lastScrollY - 4) {
+        setMobileNavHidden(false);
+      } else if (currentY > lastScrollY + 6 && currentY > 72) {
+        setMobileNavHidden(true);
+        idleTimer = window.setTimeout(() => {
+          setMobileNavHidden(false);
+        }, 720);
+      }
+      lastScrollY = currentY;
     }
 
     updateFromScroll();
     window.addEventListener("scroll", updateFromScroll, { passive: true });
     window.addEventListener("resize", updateFromScroll, { passive: true });
     return () => {
+      if (idleTimer !== null) {
+        window.clearTimeout(idleTimer);
+      }
       window.removeEventListener("scroll", updateFromScroll);
       window.removeEventListener("resize", updateFromScroll);
     };
   }, []);
 
-  const currentChapterMeta = dict.chapters[activeChapter] ?? dict.chapters[0];
-
   return (
     <div className="relative w-full bg-stage text-fg transition-colors duration-500">
-      {/* Ultra-Fine Top Scroll Progress Hairline */}
+      {/* Ultra-Fine Global Scroll Progress Hairline */}
       <div
         aria-hidden="true"
         className="pointer-events-none fixed inset-x-0 top-0 z-50 h-[2px] bg-line/40"
@@ -133,56 +162,41 @@ export function HomeScroll3D({ locale, dict }: HomeScroll3DProps) {
         />
       </div>
 
-      {/* Real-Time Three.js Jade-Velvet 3D Sakura Left-Stage Narrative */}
+      {/* FULL-PAGE IMMERSIVE 3D GROWING SAKURA TREE (Fixed across entire page) */}
       <SakuraStage3D progressRef={progressRef} atmosphere={atmosphere} />
 
-      {/* Atmospheric Vignette, Top Header Veil, Mobile Lower Scrim & Fine Silk Grain */}
+      {/* Subtle Atmospheric Vignette & Silk Grain */}
       <div
         aria-hidden="true"
         className="sakura-vignette pointer-events-none fixed inset-0 z-10"
       />
       <div
         aria-hidden="true"
-        className="header-veil pointer-events-none fixed inset-x-0 top-0 z-30 h-28"
-      />
-      <div
-        aria-hidden="true"
-        className="mobile-scrim pointer-events-none fixed inset-x-0 bottom-0 z-10 h-[56vh] lg:hidden"
-      />
-      <div
-        aria-hidden="true"
         className="silk-grain pointer-events-none fixed inset-0 z-10"
       />
 
-      {/* CLEAN FIXED TOP BAR WITH NIGHT/DAWN ATMOSPHERE COMPARISON SWITCH */}
+      {/* Top Ambient Veil (scrollY = 0) + Solid-to-Feathered Header Shield (scrollY > 8) */}
+      <div
+        aria-hidden="true"
+        className="header-veil pointer-events-none fixed inset-x-0 top-0 z-30 h-24 sm:h-28"
+      />
+      <div
+        aria-hidden="true"
+        className={`header-scroll-shield pointer-events-none fixed inset-x-0 top-0 z-30 h-28 transition-opacity duration-200 sm:h-32 ${
+          isScrolled ? "opacity-100" : "opacity-0"
+        }`}
+      />
+
+      {/* MINIMAL OFFICIAL WEBSITE HEADER (Home · Projects · About) */}
       <header className="pointer-events-none fixed inset-x-0 top-0 z-40 px-4 pt-4 sm:px-8 sm:pt-6">
         <div className="mx-auto flex max-w-[1360px] items-center justify-between gap-2.5 sm:gap-3">
-          {/* Left: Five-Petal Sakura Emblem + Name */}
           <button
             type="button"
-            onClick={() => scrollToChapter(0)}
+            onClick={() => navigateToSection("overview")}
             className="pointer-events-auto group flex shrink-0 cursor-pointer items-center gap-2.5 text-left"
           >
-            <span className="sakura-pill flex h-8 w-8 shrink-0 items-center justify-center rounded-full transition-colors group-hover:border-accent-border">
-              <svg
-                viewBox="0 0 24 24"
-                fill="none"
-                aria-hidden="true"
-                className="h-4 w-4 text-accent"
-              >
-                <g transform="translate(12 12)">
-                  {[0, 72, 144, 216, 288].map((deg) => (
-                    <path
-                      key={deg}
-                      d="M0 -1.2 C-1.8 -3.6 -2.6 -6.6 -1.2 -8.4 C-0.6 -8.8 -0.2 -8.1 0 -7.3 C0.2 -8.1 0.6 -8.8 1.2 -8.4 C2.6 -6.6 1.8 -3.6 0 -1.2Z"
-                      fill="currentColor"
-                      fillOpacity="0.9"
-                      transform={`rotate(${deg})`}
-                    />
-                  ))}
-                  <circle r="1.4" fill="currentColor" />
-                </g>
-              </svg>
+            <span className="sakura-pill flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-accent transition-colors group-hover:border-accent-border">
+              <SakuraMark className="h-4 w-4" />
             </span>
             <div className="leading-none">
               <div className="font-display whitespace-nowrap text-sm font-medium tracking-[0.03em] text-fg sm:text-[15px]">
@@ -194,25 +208,25 @@ export function HomeScroll3D({ locale, dict }: HomeScroll3DProps) {
             </div>
           </button>
 
-          {/* Center (Desktop): Frosted Chapter Navigation Pill */}
+          {/* Center Nav (Desktop >= 1024px) */}
           <nav
-            aria-label="Chapters"
+            aria-label="Primary navigation"
             className="sakura-pill pointer-events-auto hidden items-center gap-0.5 rounded-full p-1 lg:inline-flex"
           >
-            {dict.chapters.map((chapter, idx) => {
-              const active = idx === activeChapter;
+            {dict.nav.map((item) => {
+              const active = item.id === activeSection;
               return (
                 <button
-                  key={chapter.id}
+                  key={item.id}
                   type="button"
-                  onClick={() => scrollToChapter(idx)}
-                  className={`relative flex cursor-pointer items-baseline gap-1.5 whitespace-nowrap rounded-full px-3.5 py-1.5 text-xs transition-colors ${
+                  onClick={() => navigateToSection(item.id)}
+                  className={`relative flex cursor-pointer items-center whitespace-nowrap rounded-full px-4 py-1.5 text-xs transition-colors ${
                     active ? "text-fg" : "text-fg-muted hover:text-fg-soft"
                   }`}
                 >
                   {active ? (
                     <motion.span
-                      layoutId="top-chapter-pill"
+                      layoutId="top-site-nav-pill"
                       transition={{
                         type: "spring",
                         stiffness: 400,
@@ -221,24 +235,16 @@ export function HomeScroll3D({ locale, dict }: HomeScroll3DProps) {
                       className="absolute inset-0 rounded-full border border-accent-border bg-accent-soft"
                     />
                   ) : null}
-                  <span
-                    className={`tabular-mono relative z-10 text-[10px] ${
-                      active ? "text-accent" : "text-fg-muted"
-                    }`}
-                  >
-                    {chapter.num}
-                  </span>
                   <span className="relative z-10 font-medium">
-                    {chapter.label}
+                    {item.label}
                   </span>
                 </button>
               );
             })}
           </nav>
 
-          {/* Right: Night/Dawn Atmosphere Toggle + Bilingual Switch + GitHub */}
+          {/* Right Controls */}
           <div className="pointer-events-auto flex shrink-0 items-center gap-1.5 sm:gap-2.5">
-            {/* Night / Dawn Comparison Switcher */}
             <div
               role="group"
               aria-label="Atmosphere"
@@ -285,7 +291,6 @@ export function HomeScroll3D({ locale, dict }: HomeScroll3DProps) {
               })}
             </div>
 
-            {/* Bilingual Toggle */}
             <div
               role="group"
               aria-label="Language"
@@ -323,187 +328,71 @@ export function HomeScroll3D({ locale, dict }: HomeScroll3DProps) {
         </div>
       </header>
 
-      {/* ============================================================
-          UNIFIED RIGHT-COLUMN SCROLL NARRATIVE (Left Half = Pure 3D Sakura)
-         ============================================================ */}
-      <main className="pointer-events-none relative z-20">
-        {/* ACT 01: Overview (Awakening) */}
+      {/* FOREGROUND PAGE CONTENT OVER IMMERSIVE GROWING 3D SAKURA TREE */}
+      <div className="relative z-20">
+        {/* HERO */}
         <section
-          ref={(el) => {
-            sectionRefs.current[0] = el;
-          }}
-          className="relative flex min-h-dvh items-end px-5 pt-24 pb-24 sm:px-10 md:pb-16 lg:items-center lg:px-14"
+          id="overview"
+          className="relative flex min-h-dvh items-end px-4 pt-24 pb-[calc(6.5rem+env(safe-area-inset-bottom))] sm:px-8 md:items-center md:py-24 lg:px-14"
         >
-          <div className="mx-auto flex w-full max-w-[1320px] lg:justify-end">
-            <div className="w-full lg:w-[49%]">
+          <div className="mx-auto flex w-full max-w-[1340px] md:justify-end">
+            <div className="flex w-full justify-center md:w-[50%]">
               <OverviewPanel
                 dict={dict}
-                onExploreProjects={() => scrollToChapter(1)}
+                onExploreProjects={() => navigateToSection("projects")}
               />
             </div>
           </div>
-
-          {/* Minimalist Vertical Scroll Cue Beacon */}
-          <button
-            type="button"
-            onClick={() => scrollToChapter(1)}
-            className="pointer-events-auto group absolute bottom-7 left-1/2 hidden -translate-x-1/2 cursor-pointer flex-col items-center gap-2 lg:flex"
-          >
-            <span className="tabular-mono text-[10px] uppercase tracking-[0.18em] text-fg-muted transition-colors group-hover:text-accent">
-              {dict.overview.scrollCue}
-            </span>
-            <span className="relative h-9 w-px overflow-hidden bg-line">
-              <motion.span
-                animate={{ y: ["-100%", "140%"] }}
-                transition={{
-                  duration: 2.3,
-                  repeat: Infinity,
-                  ease: [0.45, 0, 0.2, 1],
-                }}
-                className="absolute inset-x-0 top-0 h-4 bg-gradient-to-b from-transparent via-accent to-transparent"
-              />
-            </span>
-          </button>
         </section>
 
-        {/* ACT 02: Projects (Full Bloom) */}
-        <section
-          ref={(el) => {
-            sectionRefs.current[1] = el;
-          }}
-          className="flex min-h-[86dvh] items-center px-5 py-16 sm:px-10 lg:min-h-[94dvh] lg:px-14 lg:py-20"
-        >
-          <div className="mx-auto flex w-full max-w-[1320px] lg:justify-end">
-            <motion.div
-              initial={{ opacity: 0, y: 24 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: false, amount: 0.16 }}
-              transition={{ duration: 0.65, ease: [0.22, 1, 0.36, 1] }}
-              className="w-full lg:w-[49%]"
-            >
-              <ProjectsPanel dict={dict} />
-            </motion.div>
-          </div>
-        </section>
+        {/* FULL-WIDTH MARQUEE */}
+        <MarqueeBand />
 
-        {/* ACT 03: Writing (Petal Drift / Sakura Fubuki) */}
-        <section
-          ref={(el) => {
-            sectionRefs.current[2] = el;
-          }}
-          className="flex min-h-[82dvh] items-center px-5 py-16 sm:px-10 lg:min-h-[90dvh] lg:px-14 lg:py-20"
-        >
-          <div className="mx-auto flex w-full max-w-[1320px] lg:justify-end">
-            <motion.div
-              initial={{ opacity: 0, y: 24 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: false, amount: 0.16 }}
-              transition={{ duration: 0.65, ease: [0.22, 1, 0.36, 1] }}
-              className="w-full lg:w-[49%]"
-            >
-              <WritingPanel dict={dict} />
-            </motion.div>
-          </div>
-        </section>
+        {/* FULL-WIDTH PROJECTS & ABOUT */}
+        <main>
+          <ProjectsSection dict={dict} />
+          <AboutSection dict={dict} />
+        </main>
 
-        {/* ACT 04: About (Quiet Stillness) */}
-        <section
-          ref={(el) => {
-            sectionRefs.current[3] = el;
-          }}
-          className="flex min-h-[86dvh] items-center px-5 pt-16 pb-28 sm:px-10 md:pb-20 lg:min-h-[94dvh] lg:px-14"
-        >
-          <div className="mx-auto flex w-full max-w-[1320px] lg:justify-end">
-            <motion.div
-              initial={{ opacity: 0, y: 24 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: false, amount: 0.16 }}
-              transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1] }}
-              className="w-full lg:w-[49%]"
-            >
-              <AboutPanel
-                dict={dict}
-                onBackToTop={() => scrollToChapter(0)}
-              />
-            </motion.div>
-          </div>
-        </section>
-      </main>
+        {/* FULL-WIDTH OFFICIAL FOOTER */}
+        <SiteFooter
+          locale={locale}
+          dict={dict}
+          atmosphere={atmosphere}
+          onNavigate={navigateToSection}
+          onAtmosphereToggle={handleAtmosphereToggle}
+          onLocaleSwitch={handleLocaleSwitch}
+        />
+      </div>
 
-      {/* Compact Floating Mobile Chapter Pill (< lg) */}
+      {/* Compact Floating Mobile Nav (< lg): Home · Projects · About */}
       <nav
-        aria-label="Mobile chapter navigation"
+        aria-label="Mobile navigation"
         data-hud-interactive
-        className="sakura-pill pointer-events-auto fixed bottom-4 left-1/2 z-40 inline-flex -translate-x-1/2 items-center gap-1 rounded-full p-1 lg:hidden"
+        className={`sakura-pill fixed bottom-[calc(1rem+env(safe-area-inset-bottom))] left-1/2 z-40 inline-flex -translate-x-1/2 items-center gap-1 rounded-full p-1 transition-all duration-300 lg:hidden ${
+          mobileNavHidden
+            ? "pointer-events-none translate-y-20 opacity-0"
+            : "pointer-events-auto translate-y-0 opacity-100"
+        }`}
       >
-        {dict.chapters.map((chapter, idx) => {
-          const active = idx === activeChapter;
+        {dict.nav.map((item) => {
+          const active = item.id === activeSection;
           return (
             <button
-              key={chapter.id}
+              key={item.id}
               type="button"
-              onClick={() => scrollToChapter(idx)}
-              aria-label={`${chapter.num} ${chapter.label}`}
-              className={`relative flex shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-full border px-3 py-1.5 text-xs transition-colors ${
+              onClick={() => navigateToSection(item.id)}
+              className={`shrink-0 cursor-pointer whitespace-nowrap rounded-full border px-3.5 py-1.5 text-xs transition-colors ${
                 active
-                  ? "border-accent-border bg-accent-soft text-fg"
+                  ? "border-accent-border bg-accent-soft font-medium text-fg"
                   : "border-transparent text-fg-muted hover:text-fg-soft"
               }`}
             >
-              <span
-                className={`tabular-mono relative z-10 text-[10px] ${
-                  active ? "text-accent" : "text-fg-muted"
-                }`}
-              >
-                {chapter.num}
-              </span>
-              {active ? (
-                <span className="relative z-10 text-[11px] font-medium">
-                  {chapter.label}
-                </span>
-              ) : null}
+              {item.label}
             </button>
           );
         })}
       </nav>
-
-      {/* Bottom-Left Subtle Poetic Stage Note (clears DevTools badge at left-20) */}
-      <div
-        aria-hidden="true"
-        className="tabular-mono pointer-events-none fixed bottom-6 left-20 z-30 hidden items-center gap-2.5 text-[10.5px] tracking-[0.14em] text-fg-muted lg:flex"
-      >
-        <span className="h-1.5 w-1.5 rounded-full bg-accent" />
-        <span className="text-fg-soft">{currentChapterMeta.stageNote}</span>
-      </div>
-
-      {/* Right-Edge Minimalist Spatial Progress Rail */}
-      <aside
-        aria-label="Scroll Progress Rail"
-        className="pointer-events-none fixed top-1/2 right-6 z-30 hidden -translate-y-1/2 flex-col items-end gap-3.5 lg:flex"
-      >
-        {dict.chapters.map((chapter, idx) => {
-          const active = idx === activeChapter;
-          return (
-            <button
-              key={chapter.id}
-              type="button"
-              onClick={() => scrollToChapter(idx)}
-              className="pointer-events-auto group flex cursor-pointer items-center gap-2.5"
-            >
-              <span className="tabular-mono text-[10px] tracking-[0.12em] text-accent opacity-0 transition-opacity duration-200 group-hover:opacity-100">
-                {chapter.num} {chapter.label}
-              </span>
-              <span
-                className={`block h-px transition-all duration-300 ${
-                  active
-                    ? "w-7 bg-accent"
-                    : "w-3 bg-line-strong group-hover:w-5 group-hover:bg-fg-soft"
-                }`}
-              />
-            </button>
-          );
-        })}
-      </aside>
     </div>
   );
 }
