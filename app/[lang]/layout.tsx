@@ -1,0 +1,83 @@
+import type { Metadata } from "next";
+import { notFound } from "next/navigation";
+import { Geist, Geist_Mono, Instrument_Serif, Syne } from "next/font/google";
+import "@/app/globals.css";
+import { getDictionary, isLocale, LOCALES } from "@/lib/i18n";
+import { SITE } from "@/lib/site";
+
+const syne = Syne({
+  variable: "--font-syne",
+  subsets: ["latin"],
+  weight: ["500", "600", "700"],
+  display: "swap",
+});
+
+const instrumentSerif = Instrument_Serif({
+  variable: "--font-instrument-serif",
+  subsets: ["latin"],
+  weight: ["400"],
+  style: ["normal", "italic"],
+  display: "swap",
+});
+
+const geistSans = Geist({
+  variable: "--font-geist-sans",
+  subsets: ["latin"],
+  display: "swap",
+});
+
+const geistMono = Geist_Mono({
+  variable: "--font-geist-mono",
+  subsets: ["latin"],
+  display: "swap",
+});
+
+export function generateStaticParams() {
+  return LOCALES.map((lang) => ({ lang }));
+}
+
+export async function generateMetadata({
+  params,
+}: LayoutProps<"/[lang]">): Promise<Metadata> {
+  const { lang } = await params;
+  const locale = isLocale(lang) ? lang : "zh";
+  const dict = getDictionary(locale);
+
+  return {
+    metadataBase: new URL(SITE.url),
+    title: dict.meta.title,
+    description: dict.meta.description,
+    alternates: {
+      canonical: `${SITE.url}/${locale}`,
+      languages: {
+        "zh-CN": `${SITE.url}/zh`,
+        "en-US": `${SITE.url}/en`,
+        "x-default": `${SITE.url}/en`,
+      },
+    },
+    openGraph: {
+      type: "website",
+      url: `${SITE.url}/${locale}`,
+      siteName: SITE.domain,
+      title: dict.meta.title,
+      description: dict.meta.description,
+    },
+  };
+}
+
+export default async function LocaleLayout({
+  children,
+  params,
+}: LayoutProps<"/[lang]">) {
+  const { lang } = await params;
+  if (!isLocale(lang)) notFound();
+
+  return (
+    <html
+      lang={lang}
+      className={`${syne.variable} ${instrumentSerif.variable} ${geistSans.variable} ${geistMono.variable} dark h-full antialiased`}
+    >
+      <body className="min-h-full bg-void text-fg">{children}</body>
+    </html>
+  );
+}
