@@ -1,3 +1,7 @@
+export function getCurrentYear(): number {
+  return new Date().getFullYear();
+}
+
 export const SITE = {
   name: "Daidoji Tomoyo",
   domain: "dewletter.com",
@@ -7,7 +11,6 @@ export const SITE = {
   repoName: "dewletter.com",
   repoFullName: "DaidojiTomoyo/dewletter.com",
   repoUrl: "https://github.com/DaidojiTomoyo/dewletter.com",
-  year: 2026,
   works: {
     christmas: {
       domain: "christmas.dewletter.com",

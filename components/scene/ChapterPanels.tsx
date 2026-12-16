@@ -4,7 +4,7 @@ import { motion, useScroll, useTransform } from "motion/react";
 import { ArrowDown, ArrowUpRight } from "lucide-react";
 import { MagneticButton } from "@/components/site/MagneticButton";
 import type { SiteDictionary } from "@/lib/i18n";
-import { SITE } from "@/lib/site";
+import { getCurrentYear, SITE } from "@/lib/site";
 
 export function OverviewPanel({
   dict,
@@ -14,6 +14,7 @@ export function OverviewPanel({
   onExploreProjects: () => void;
 }) {
   const copy = dict.overview;
+  const currentYear = getCurrentYear();
   const { scrollY } = useScroll();
   const heroY = useTransform(scrollY, [0, 480], [0, -52]);
   const heroOpacity = useTransform(scrollY, [0, 390], [1, 0.08]);
@@ -33,7 +34,9 @@ export function OverviewPanel({
       >
         <span>{SITE.domain}</span>
         <span className="h-px w-10 bg-accent/45" />
-        <span className="text-fg-muted">{SITE.year}</span>
+        <span suppressHydrationWarning className="text-fg-muted">
+          {currentYear}
+        </span>
       </motion.div>
 
       {/* Masked Editorial Split-Line Rising Display Signature (Always 1 line!) */}

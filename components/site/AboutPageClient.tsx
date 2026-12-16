@@ -16,7 +16,7 @@ import {
   type Locale,
   type SiteDictionary,
 } from "@/lib/i18n";
-import { SITE } from "@/lib/site";
+import { getCurrentYear, SITE } from "@/lib/site";
 import { getAllWorks } from "@/lib/works";
 
 interface AboutPageClientProps {
@@ -40,6 +40,7 @@ export function AboutPageClient({ locale, dict }: AboutPageClientProps) {
   const progressRef = useRef<number>(0.9);
   const worksCount = useMemo(() => getAllWorks(dict).length, [dict]);
   const copy = dict.about;
+  const currentYear = getCurrentYear();
 
   const handleLocaleSwitch = useCallback(
     (target: Locale) => {
@@ -142,7 +143,9 @@ export function AboutPageClient({ locale, dict }: AboutPageClientProps) {
                 <div className="tabular-mono flex items-center gap-3 text-[10.5px] tracking-[0.22em] text-accent uppercase">
                   <span>{copy.title}</span>
                   <span className="h-px w-8 bg-accent/45" />
-                  <span className="text-fg-muted">{SITE.year}</span>
+                  <span suppressHydrationWarning className="text-fg-muted">
+                    {currentYear}
+                  </span>
                 </div>
               </motion.div>
 

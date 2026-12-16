@@ -10,7 +10,7 @@ import type {
   SakuraAtmosphere,
   SiteDictionary,
 } from "@/lib/i18n";
-import { SITE } from "@/lib/site";
+import { getCurrentYear, SITE } from "@/lib/site";
 
 interface SiteFooterProps {
   locale: Locale;
@@ -35,6 +35,7 @@ export function SiteFooter({
 }: SiteFooterProps) {
   const copy = dict.footer;
   const { scrollTo } = useSmoothScroll();
+  const currentYear = getCurrentYear();
 
   return (
     <footer
@@ -179,7 +180,9 @@ export function SiteFooter({
         </div>
 
         <div className="tabular-mono mt-10 flex items-center justify-between gap-4 border-t border-line pt-5 text-[11px] text-fg-muted">
-          <span>{copy.copyright}</span>
+          <span suppressHydrationWarning>
+            © {currentYear} {SITE.name}
+          </span>
           <button
             type="button"
             onClick={() => scrollTo(0)}

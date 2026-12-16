@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { SakuraMark } from "@/components/site/SakuraMark";
-import { SITE } from "@/lib/site";
+import { getCurrentYear, SITE } from "@/lib/site";
 
 const SESSION_KEY = "dewletter-intro-seen";
 const PRELOAD_ASSETS = [
@@ -159,6 +159,7 @@ export function IntroCurtain() {
 
   const isVisible = phase === "playing";
   const paddedProgress = String(progress).padStart(2, "0");
+  const currentYear = getCurrentYear();
 
   return (
     <>
@@ -251,8 +252,11 @@ export function IntroCurtain() {
                 ))}
               </div>
 
-              <span className="tabular-mono text-[10.5px] tracking-[0.22em] text-fg-muted uppercase">
-                {SITE.year}
+              <span
+                suppressHydrationWarning
+                className="tabular-mono text-[10.5px] tracking-[0.22em] text-fg-muted uppercase"
+              >
+                {currentYear}
               </span>
             </motion.div>
 
@@ -299,7 +303,7 @@ export function IntroCurtain() {
                   <span className="text-accent/60">/</span>
                   <span>WEBGL</span>
                   <span className="text-accent/60">/</span>
-                  <span>{SITE.year}</span>
+                  <span suppressHydrationWarning>{currentYear}</span>
                 </motion.div>
               </div>
             </motion.div>

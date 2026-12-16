@@ -81,7 +81,6 @@ export interface SiteDictionary {
     christmasWork: string;
     sourceRepo: string;
     backToTop: string;
-    copyright: string;
   };
 }
 
@@ -155,7 +154,6 @@ const DICTIONARIES: Record<Locale, SiteDictionary> = {
       christmasWork: "雪夜圣诞树",
       sourceRepo: "主站源码",
       backToTop: "顶部",
-      copyright: "© 2026 Daidoji Tomoyo",
     },
   },
   en: {
@@ -227,7 +225,6 @@ const DICTIONARIES: Record<Locale, SiteDictionary> = {
       christmasWork: "Snowy Night Tree",
       sourceRepo: "Source",
       backToTop: "Top",
-      copyright: "© 2026 Daidoji Tomoyo",
     },
   },
 };
