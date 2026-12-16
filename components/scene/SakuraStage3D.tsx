@@ -74,42 +74,24 @@ function createCuppedPetalGeometry(size = 0.2) {
 
 // ============================================================================
 // CUSTOM GLSL SHADER 1: PHOTOREALISTIC ANCIENT CHERRY TREE METAMORPHOSIS
-// - Seamlessly blossoms pixel-aligned Early-Spring -> Monumental Full-Bloom
-//   via an organic fractal radial bloom wave radiating from the trunk heart!
-// - Living multi-frequency vertex wind sway + scroll-velocity gust ripple
+// - Rock-solid, undistorted ancient tree that blooms purely through time
+//   (Early-Spring -> Monumental Full-Bloom via organic fractal bloom wave!)
+// - Ultra-subtle, cohesive natural breeze breath (ZERO rubbery warping/stretching!)
 // - Authentic Dual Atmosphere Cinema Grading (Kyoto Night Light-Up <-> Spring Dawn)
 // ============================================================================
 const TREE_VERTEX_SHADER = /* glsl */ `
   uniform float uTime;
-  uniform float uProgress;
-  uniform float uWindGust;
-  uniform float uSignedGust;
 
   varying vec2 vUv;
-  varying float vWindWeight;
 
   void main() {
     vUv = uv;
     vec3 pos = position;
 
-    // Trunk base stays 100% anchored into ground; canopy & outer boughs sway organically!
-    float heightMask = smoothstep(0.14, 0.72, uv.y);
-    float radialOut = length(uv - vec2(0.36, 0.25));
-    float swayMask = clamp(heightMask * (0.45 + radialOut * 0.85), 0.0, 1.0);
-    vWindWeight = swayMask;
-
-    float wave1 = sin(uTime * 1.15 + pos.x * 0.75 + pos.y * 0.48);
-    float wave2 = cos(uTime * 1.95 + pos.x * 1.35 - pos.y * 0.85);
-    float breezeAmp = 0.055 + uWindGust * 0.16;
-
-    // Subtle horizontal sway + delicate Z depth breathing (gives genuine 3D sculptural feel!)
-    pos.x += (wave1 * breezeAmp + wave2 * breezeAmp * 0.35 + uSignedGust * 0.14) * swayMask;
-    pos.y += (wave2 * breezeAmp * 0.36) * swayMask;
-    pos.z += (wave1 * 0.09 + sin(uv.x * 3.14159) * 0.32 * sin(uv.y * 3.14159)) * swayMask;
-
-    // Subtle organic volumetric swell as canopy bursts into full bloom on scroll
-    float bloomSwell = smoothstep(0.05, 0.85, uProgress) * 0.022 * swayMask;
-    pos.xy += (uv - vec2(0.38, 0.32)) * bloomSwell * 3.2;
+    // Trunk & lower limbs stay 100% firmly rooted; only the upper crown breathes gently in spring air
+    float heightMask = smoothstep(0.32, 0.92, uv.y);
+    float breeze = sin(uTime * 0.72 + pos.x * 0.35) * 0.014;
+    pos.x += breeze * heightMask;
 
     gl_Position = projectionMatrix * modelViewMatrix * vec4(pos, 1.0);
   }
@@ -119,13 +101,10 @@ const TREE_FRAGMENT_SHADER = /* glsl */ `
   uniform sampler2D uEarlyMap;
   uniform sampler2D uFullMap;
   uniform float uProgress;
-  uniform float uTime;
-  uniform float uWindGust;
   uniform float uDawnMix;
   uniform float uOpacity;
 
   varying vec2 vUv;
-  varying float vWindWeight;
 
   // Compact procedural value noise for organic branch-by-branch bloom wave (never a geometric circle!)
   float hash(vec2 p) {
@@ -155,50 +134,41 @@ const TREE_FRAGMENT_SHADER = /* glsl */ `
   }
 
   void main() {
-    // Micro petal-flutter UV ripple driven by live wind + scroll gusts
-    float rustle = sin(uTime * 2.4 + vUv.x * 26.0 + vUv.y * 19.0) * (0.0007 + uWindGust * 0.0022) * vWindWeight;
-    vec2 sampleUv = clamp(vUv + vec2(rustle, rustle * 0.6), 0.001, 0.999);
+    // 100% razor-sharp photographic sampling (ZERO UV ripple or underwater distortion!)
+    vec4 earlyTex = texture2D(uEarlyMap, vUv);
+    vec4 fullTex = texture2D(uFullMap, vUv);
 
-    vec4 earlyTex = texture2D(uEarlyMap, sampleUv);
-    vec4 fullTex = texture2D(uFullMap, sampleUv);
-
-    // Organic fractal bloom frontier sweeping from trunk heart outward across the entire crown!
+    // Organic fractal bloom frontier sweeping serenely from trunk heart outward across every branch!
     vec2 heart = vec2(0.38, 0.34);
     float distHeart = length((vUv - heart) * vec2(1.02, 1.12));
     float organicNoise = fbm(vUv * 8.5) * 0.28 + fbm(vUv * 22.0) * 0.09;
     float bloomField = distHeart + organicNoise - 0.14;
 
-    // Scroll 0% -> 76% sweeps the entire ancient tree from poetic 三分咲 (35% bloom) into Monumental 满开 (100% bloom)!
-    float waveFront = mix(0.26, 1.24, smoothstep(0.0, 0.78, uProgress));
-    float bloomMix = smoothstep(bloomField - 0.2, bloomField + 0.14, waveFront);
+    // Scroll 0% -> 82% smoothly blooms the serene ancient tree from poetic early-spring into radiant 满开!
+    float waveFront = mix(0.24, 1.26, smoothstep(0.0, 0.82, uProgress));
+    float bloomMix = smoothstep(bloomField - 0.22, bloomField + 0.16, waveFront);
 
-    // At 0%: poetic waking cherry blossoms kiss the heart & inner boughs while outer branches wait to burst open!
-    float wakingCore = smoothstep(0.58, 0.12, bloomField) * 0.52;
+    // At 0%: delicate waking cherry blossoms kiss the inner heart while outer twigs wait to burst open
+    float wakingCore = smoothstep(0.56, 0.12, bloomField) * 0.48;
     float finalBloom = clamp(max(bloomMix, wakingCore), 0.0, 1.0);
 
-    // Luminous pearl-blush sparkle right along the active blossoming frontier!
+    // Subtle sunlit/moonlit pearl shimmer right along the active blossoming wave
     float frontierBand = smoothstep(0.0, 0.45, bloomMix) * (1.0 - smoothstep(0.55, 1.0, bloomMix));
-    float activeBloom = frontierBand * smoothstep(0.02, 0.14, uProgress) * (1.0 - smoothstep(0.78, 0.96, uProgress));
+    float activeBloom = frontierBand * smoothstep(0.02, 0.14, uProgress) * (1.0 - smoothstep(0.82, 0.98, uProgress));
 
-    // Clean edge-dilated RGBA blending (zero black mipmap darkening!)
     float outAlpha = max(mix(earlyTex.a, fullTex.a, finalBloom), earlyTex.a * 0.92);
     if (outAlpha < 0.02) discard;
 
-    // Weight color blend toward whichever plate has real pixel coverage at this coordinate
     float fullWeight = clamp(finalBloom * smoothstep(0.04, 0.32, fullTex.a), 0.0, 1.0);
     vec3 col = mix(earlyTex.rgb, fullTex.rgb, fullWeight);
 
-    // Separate petals (brighter & pinkish) from dark gnarled cherry bark for targeted lighting
     float luma = dot(col, vec3(0.299, 0.587, 0.114));
     float petalMask = smoothstep(0.3, 0.64, luma);
 
     // === DAWN (晨樱) GRADING: Luminous ethereal snow-blush & soft sakura spring daylight ===
     vec3 dawnCol = col;
-    // Lift delicate sakura warmth slightly so blossoms glow softly against warm ivory (#f6f2ee)
     dawnCol = mix(dawnCol, dawnCol * vec3(1.06, 0.96, 1.0) + vec3(0.05, 0.025, 0.035), petalMask * 0.8);
-    // Radiant sunlit bloom surge as you scroll into full spring glory
     dawnCol += vec3(0.09, 0.045, 0.062) * petalMask * (0.28 + uProgress * 0.72);
-    // Keep bark warm weathered umber-grey (never flat black!)
     dawnCol = mix(dawnCol * vec3(1.06, 1.02, 1.02), dawnCol, petalMask);
 
     // === NIGHT (夜樱) GRADING: Iconic Kyoto Illuminated Night Sakura ===
@@ -207,16 +177,14 @@ const TREE_FRAGMENT_SHADER = /* glsl */ `
     float moonRim = smoothstep(0.28, 0.9, vUv.y) * petalMask;
 
     vec3 nightBase = col * vec3(0.84, 0.72, 0.84);
-    // Warm Kyoto cherry lantern uplight illuminating trunk bark & underside of blossom clouds
     vec3 lanternLight = col * vec3(1.26, 0.88, 1.0) * lanternFalloff * (0.68 + uProgress * 0.44);
-    // Cool silver-pink moonlight kissing the upper blooming crown
     vec3 moonLight = col * vec3(0.56, 0.48, 0.6) * moonRim * (0.52 + uProgress * 0.46);
     vec3 nightCol = nightBase + lanternLight + moonLight;
 
     vec3 graded = mix(nightCol, dawnCol, uDawnMix);
 
-    // Subtle luminous pearl-pink shimmer along the live blooming frontier
-    graded += mix(vec3(0.28, 0.16, 0.22), vec3(0.16, 0.09, 0.12), uDawnMix) * activeBloom * petalMask;
+    // Whisper-soft pearl-pink radiance along the active blooming wave
+    graded += mix(vec3(0.24, 0.14, 0.19), vec3(0.14, 0.08, 0.11), uDawnMix) * activeBloom * petalMask;
 
     gl_FragColor = vec4(graded, outAlpha * uOpacity);
   }
@@ -224,12 +192,10 @@ const TREE_FRAGMENT_SHADER = /* glsl */ `
 
 // ============================================================================
 // CUSTOM GLSL SHADER 2: FOREGROUND OVERHANGING PHOTOGRAPHIC CHERRY BOUGHS
-// Sweeps gracefully down across the top/edges of screen as you scroll!
+// Glides smoothly into upper frame on scroll with gentle pendulum breeze (zero warping!)
 // ============================================================================
 const OVERHANG_VERTEX_SHADER = /* glsl */ `
   uniform float uTime;
-  uniform float uWindGust;
-  uniform float uSignedGust;
   uniform float uPhase;
 
   varying vec2 vUv;
@@ -238,14 +204,10 @@ const OVERHANG_VERTEX_SHADER = /* glsl */ `
     vUv = uv;
     vec3 pos = position;
 
-    // Branches enter from TOP edge (uv.y = 1.0 stays anchored); hanging blossoms sway below!
-    float hangWeight = smoothstep(0.95, 0.15, uv.y);
-    float wave = sin(uTime * 1.45 + pos.x * 0.9 + uPhase);
-    float amp = 0.075 + uWindGust * 0.24;
-
-    pos.x += (wave * amp + uSignedGust * 0.18) * hangWeight;
-    pos.y += cos(uTime * 1.2 + pos.x * 0.7 + uPhase) * amp * 0.35 * hangWeight;
-    pos.z += wave * 0.08 * hangWeight;
+    // Cohesive, gentle pendulum-like sway anchored at top edge (ZERO rubbery wave warping!)
+    float hangWeight = smoothstep(0.98, 0.1, uv.y);
+    float sway = sin(uTime * 0.82 + uPhase) * 0.028;
+    pos.x += sway * hangWeight;
 
     gl_Position = projectionMatrix * modelViewMatrix * vec4(pos, 1.0);
   }
@@ -411,7 +373,7 @@ export function SakuraStage3D({ progressRef, atmosphere }: SakuraStage3DProps) {
     // =========================================================================
     // LAYER 1: PHOTOREALISTIC ANCIENT CHERRY TREE (4:3, Early -> Full Bloom!)
     // =========================================================================
-    const treeGeo = new THREE.PlaneGeometry(8.8, 6.6, 36, 28);
+    const treeGeo = new THREE.PlaneGeometry(8.8, 6.6, 16, 12);
     disposables.push(treeGeo);
 
     const treeUniforms = {
@@ -419,8 +381,6 @@ export function SakuraStage3D({ progressRef, atmosphere }: SakuraStage3DProps) {
       uFullMap: { value: fullTex },
       uProgress: { value: clamp01(progressRef.current) },
       uTime: { value: 0 },
-      uWindGust: { value: 0 },
-      uSignedGust: { value: 0 },
       uDawnMix: { value: atmosphereRef.current === "dawn" ? 1 : 0 },
       uOpacity: { value: 0 },
     };
@@ -446,17 +406,15 @@ export function SakuraStage3D({ progressRef, atmosphere }: SakuraStage3DProps) {
     scene.add(treeMesh);
 
     // =========================================================================
-    // LAYER 2: FOREGROUND OVERHANGING PHOTOGRAPHIC CHERRY BOUGHS (16:9, 1.6x Parallax!)
-    // Completely offscreen at 0% Hero -> sweeps dramatically across upper screen on scroll!
+    // LAYER 2: FOREGROUND OVERHANGING PHOTOGRAPHIC CHERRY BOUGHS (16:9)
+    // Completely offscreen at 0% Hero -> glides steadily & cleanly into upper frame on scroll!
     // =========================================================================
-    const overhangGeo = new THREE.PlaneGeometry(7.2, 4.05, 24, 16);
+    const overhangGeo = new THREE.PlaneGeometry(7.2, 4.05, 12, 8);
     disposables.push(overhangGeo);
 
     const overhangRightUniforms = {
       uMap: { value: overhangTex },
       uTime: { value: 0 },
-      uWindGust: { value: 0 },
-      uSignedGust: { value: 0 },
       uPhase: { value: 0.4 },
       uDawnMix: { value: atmosphereRef.current === "dawn" ? 1 : 0 },
       uOpacity: { value: 0 },
@@ -470,15 +428,12 @@ export function SakuraStage3D({ progressRef, atmosphere }: SakuraStage3DProps) {
       depthWrite: false,
     });
     const overhangRight = new THREE.Mesh(overhangGeo, overhangRightMat);
-    overhangRight.position.set(2.2, 4.4, 2.0);
+    overhangRight.position.set(2.4, 4.8, 1.8);
     scene.add(overhangRight);
 
-    // Mirrored upper-left counter-bough sweeping down softly in late mid-scroll
     const overhangLeftUniforms = {
       uMap: { value: overhangTex },
       uTime: { value: 0 },
-      uWindGust: { value: 0 },
-      uSignedGust: { value: 0 },
       uPhase: { value: 2.3 },
       uDawnMix: { value: atmosphereRef.current === "dawn" ? 1 : 0 },
       uOpacity: { value: 0 },
@@ -622,127 +577,116 @@ export function SakuraStage3D({ progressRef, atmosphere }: SakuraStage3DProps) {
         stageFade = Math.min(0.65, stageFade + dt * 0.8);
       }
 
-      // Crisp scroll tracking + immediate scroll-velocity wind impulse!
+      // Smooth, silky scroll tracking + gentle petal breeze surge (NEVER jerky!)
       const targetP = clamp01(progressRef.current);
       const deltaP = targetP - smoothP;
-      smoothP += deltaP * 0.115;
+      smoothP += deltaP * 0.085;
       const p = smoothP;
 
-      const rawGust = Math.min(2.2, Math.abs(deltaP) * 28);
-      windGust += (rawGust - windGust) * (rawGust > windGust ? 0.25 : 0.065);
-      const targetSigned = Math.max(-1.8, Math.min(1.8, deltaP * 24));
-      signedGust += (targetSigned - signedGust) * 0.13;
+      const rawGust = Math.min(1.1, Math.abs(deltaP) * 10.5);
+      windGust += (rawGust - windGust) * (rawGust > windGust ? 0.14 : 0.05);
+      const targetSigned = Math.max(-0.9, Math.min(0.9, deltaP * 10));
+      signedGust += (targetSigned - signedGust) * 0.09;
 
-      pointer.sx += (pointer.nx - pointer.sx) * 0.045;
-      pointer.sy += (pointer.ny - pointer.sy) * 0.045;
+      pointer.sx += (pointer.nx - pointer.sx) * 0.04;
+      pointer.sy += (pointer.ny - pointer.sy) * 0.04;
 
       const w = window.innerWidth;
       const h = Math.max(window.innerHeight, 1);
       const aspect = w / h;
       const isCompact = w < 768;
 
-      const pBloom = smoothstep(0.0, 0.72, p);
-      const pDeep = smoothstep(0.32, 1.0, p);
+      const pBloom = smoothstep(0.0, 0.85, p);
 
       // =======================================================================
-      // 1. DRAMATIC ANCIENT CHERRY TREE DOLLY + BLOOM METAMORPHOSIS (0% -> 100%)
-      //    0%: Poised Early-Spring ancient cherry tree on left (Desktop) / upper screen (Mobile)
-      //    0% -> 100%: Tree blooms alive (Early -> Full), scales boldly closer,
-      //                and pans gracefully upward as you travel INTO the canopy!
+      // 1. POISED, GROUNDED ANCIENT CHERRY TREE (ZERO AWKWARD ZOOMING OR WARPING!)
+      //    Stands stately & firmly rooted while blooming gracefully from
+      //    Early-Spring twigs into radiant full-bloom cherry clouds!
       // =======================================================================
       const baseScale = isCompact
         ? Math.max(0.88, Math.min(1.04, aspect * 2.05))
         : Math.max(0.84, Math.min(0.96, aspect * 0.59));
 
-      const targetTreeScale = baseScale * lerp(1.0, isCompact ? 1.54 : 1.46, pBloom);
+      // Whisper-subtle 6% organic breathing presence only (no jarring magnification!)
+      const targetTreeScale = baseScale * lerp(1.0, isCompact ? 1.07 : 1.06, pBloom);
       const targetTreeX = isCompact
-        ? lerp(0.42, -0.32, pBloom) + lerp(0, 0.52, pDeep)
-        : lerp(-3.02, -0.35, pBloom) + lerp(0, 0.35, pDeep);
+        ? lerp(0.42, 0.14, pBloom)
+        : lerp(-3.02, -2.25, pBloom);
       const targetTreeY = isCompact
-        ? lerp(-0.52, -1.62, pBloom) + lerp(0, -0.52, pDeep)
-        : lerp(-0.56, -1.35, pBloom) + lerp(0, -0.4, pDeep);
+        ? lerp(-0.52, -0.74, pBloom)
+        : lerp(-0.56, -0.76, pBloom);
 
-      treeMesh.position.x += (targetTreeX - treeMesh.position.x) * 0.1;
-      treeMesh.position.y += (targetTreeY - treeMesh.position.y) * 0.1;
+      treeMesh.position.x += (targetTreeX - treeMesh.position.x) * 0.08;
+      treeMesh.position.y += (targetTreeY - treeMesh.position.y) * 0.08;
       treeMesh.scale.setScalar(
-        treeMesh.scale.x + (targetTreeScale - treeMesh.scale.x) * 0.1
+        treeMesh.scale.x + (targetTreeScale - treeMesh.scale.x) * 0.08
       );
-      treeMesh.rotation.y = pointer.sx * 0.035 + signedGust * 0.025;
-      treeMesh.rotation.x = -pointer.sy * 0.02;
+      treeMesh.rotation.set(0, 0, 0);
 
       treeUniforms.uProgress.value = p;
       treeUniforms.uTime.value = elapsed;
-      treeUniforms.uWindGust.value = windGust;
-      treeUniforms.uSignedGust.value = signedGust;
       treeUniforms.uDawnMix.value = dawnBlend;
       treeUniforms.uOpacity.value = stageFade;
 
       // =======================================================================
-      // 2. FOREGROUND OVERHANGING CHERRY BOUGHS SWEEP IN ON SCROLL (1.65x Parallax!)
-      //    0%: Completely hidden above screen (Hero stays 100% spotless!)
-      //    6% -> 60%: Photographic close-up cherry branches sweep boldly across top & edges!
+      // 2. FOREGROUND OVERHANGING CHERRY BOUGHS — POISED STEADY ENTRANCE
+      //    0%: Offscreen above Hero -> glides gently & cleanly into top corners (no scale bloat!)
       // =======================================================================
-      const overRightEnter = smoothstep(0.05, 0.44, p);
-      const overLeftEnter = smoothstep(0.16, 0.62, p);
+      const overRightEnter = smoothstep(0.08, 0.52, p);
+      const overLeftEnter = smoothstep(0.24, 0.72, p);
 
-      const orScale = isCompact ? 0.72 : 1.04;
-      overhangRight.scale.setScalar(orScale * lerp(0.94, 1.12, p));
+      const orScale = isCompact ? 0.66 : 0.92;
+      overhangRight.scale.setScalar(orScale);
       overhangRight.position.set(
         isCompact
-          ? lerp(2.4, 0.32, overRightEnter) + pointer.sx * 0.28
-          : lerp(5.2, 1.95, overRightEnter) + pointer.sx * 0.32,
+          ? lerp(1.9, 0.42, overRightEnter) + pointer.sx * 0.16
+          : lerp(4.6, 2.35, overRightEnter) + pointer.sx * 0.2,
         isCompact
-          ? lerp(4.4, 1.52, overRightEnter) - pointer.sy * 0.18
-          : lerp(4.6, 1.42, overRightEnter) - pointer.sy * 0.2,
-        2.0
+          ? lerp(4.2, 2.18, overRightEnter) - pointer.sy * 0.1
+          : lerp(4.5, 2.02, overRightEnter) - pointer.sy * 0.12,
+        1.8
       );
       overhangRightUniforms.uTime.value = elapsed;
-      overhangRightUniforms.uWindGust.value = windGust;
-      overhangRightUniforms.uSignedGust.value = signedGust;
       overhangRightUniforms.uDawnMix.value = dawnBlend;
       overhangRightUniforms.uProgress.value = p;
       overhangRightUniforms.uOpacity.value =
-        overRightEnter * stageFade * (isCompact ? 0.96 : 0.95);
+        overRightEnter * stageFade * (isCompact ? 0.92 : 0.9);
 
-      const olScale = isCompact ? 0.62 : 0.9;
-      overhangLeft.scale.set(-olScale * lerp(0.94, 1.1, p), olScale * lerp(0.94, 1.1, p), 1);
+      const olScale = isCompact ? 0.56 : 0.8;
+      overhangLeft.scale.set(-olScale, olScale, 1);
       overhangLeft.position.set(
         isCompact
-          ? lerp(-2.6, -0.55, overLeftEnter) + pointer.sx * 0.22
-          : lerp(-5.4, -2.65, overLeftEnter) + pointer.sx * 0.26,
+          ? lerp(-2.2, -0.68, overLeftEnter) + pointer.sx * 0.12
+          : lerp(-4.9, -3.05, overLeftEnter) + pointer.sx * 0.16,
         isCompact
-          ? lerp(4.6, 1.78, overLeftEnter) - pointer.sy * 0.14
-          : lerp(4.8, 1.65, overLeftEnter) - pointer.sy * 0.16,
-        1.5
+          ? lerp(4.4, 2.38, overLeftEnter) - pointer.sy * 0.08
+          : lerp(4.7, 2.22, overLeftEnter) - pointer.sy * 0.1,
+        1.4
       );
       overhangLeftUniforms.uTime.value = elapsed;
-      overhangLeftUniforms.uWindGust.value = windGust;
-      overhangLeftUniforms.uSignedGust.value = signedGust;
       overhangLeftUniforms.uDawnMix.value = dawnBlend;
       overhangLeftUniforms.uProgress.value = p;
-      overhangLeftUniforms.uOpacity.value = overLeftEnter * stageFade * 0.9;
+      overhangLeftUniforms.uOpacity.value = overLeftEnter * stageFade * 0.82;
 
       // =======================================================================
-      // 3. CINEMATIC 3D CAMERA PARALLAX DOLLY
+      // 3. SERENE, POISED CAMERA (GENTLE 4% DEPTH BREATH, ZERO DIZZY ZOOMING!)
       // =======================================================================
-      const camX = isCompact
-        ? lerp(0, 0.42, pBloom) + lerp(0, -0.75, pDeep)
-        : lerp(0.1, 0.65, pBloom) + lerp(0, -0.95, pDeep);
+      const camX = isCompact ? 0 : lerp(0.1, 0.0, pBloom);
       const camY = isCompact
-        ? lerp(0.08, 0.58, pBloom) + lerp(0, 0.28, pDeep)
-        : lerp(0.15, 0.52, pBloom) + lerp(0, 0.22, pDeep);
+        ? lerp(0.08, 0.24, pBloom)
+        : lerp(0.15, 0.28, pBloom);
       const camZ = isCompact
-        ? lerp(10.2, 7.8, pBloom) + lerp(0, -0.5, pDeep)
-        : lerp(10.0, 8.2, pBloom) + lerp(0, -0.45, pDeep);
+        ? lerp(10.2, 9.65, pBloom)
+        : lerp(10.0, 9.55, pBloom);
 
-      desiredPos.set(camX + pointer.sx * 0.22, camY - pointer.sy * 0.14, camZ);
+      desiredPos.set(camX + pointer.sx * 0.14, camY - pointer.sy * 0.08, camZ);
       desiredLook.set(
-        isCompact ? lerp(0, 0.12, pBloom) : lerp(0.05, 0.15, pBloom),
-        isCompact ? lerp(-0.15, 0.35, pBloom) : lerp(0.08, 0.38, pBloom),
+        isCompact ? 0 : 0.04,
+        isCompact ? lerp(-0.15, 0.02, pBloom) : lerp(0.08, 0.18, pBloom),
         0
       );
-      camera.position.lerp(desiredPos, 0.1);
-      currentLook.lerp(desiredLook, 0.1);
+      camera.position.lerp(desiredPos, 0.08);
+      currentLook.lerp(desiredLook, 0.08);
       camera.lookAt(currentLook);
 
       // Rising Moon / Spring Glow Atmosphere
@@ -751,21 +695,21 @@ export function SakuraStage3D({ progressRef, atmosphere }: SakuraStage3DProps) {
         ((isDawn ? lerp(0.28, 0.48, p) : lerp(0.38, 0.68, p)) -
           moonMat.opacity) *
         0.09;
-      const moonS = lerp(6.4, 9.8, p);
+      const moonS = lerp(6.4, 8.6, p);
       moonSprite.scale.set(moonS, moonS, 1);
       moonSprite.position.set(
-        lerp(-2.4, 0.6, p) + pointer.sx * 0.18,
-        lerp(1.35, 2.55, p) - pointer.sy * 0.1,
+        lerp(-2.4, -1.2, p) + pointer.sx * 0.12,
+        lerp(1.35, 2.15, p) - pointer.sy * 0.08,
         -5.2
       );
 
       canopyAuraMat.color.lerp(isDawn ? dawnAura : nightAura, 0.09);
       canopyAuraMat.opacity +=
-        ((isDawn ? lerp(0.22, 0.44, p) : lerp(0.22, 0.48, p)) -
+        ((isDawn ? lerp(0.22, 0.44, p) : lerp(0.22, 0.46, p)) -
           canopyAuraMat.opacity) *
         0.09;
-      canopyAura.position.set(lerp(-2.0, 0.2, p), lerp(0.55, 1.55, p), -4.4);
-      const auraS = lerp(10.5, 16.5, p);
+      canopyAura.position.set(lerp(-2.0, -0.9, p), lerp(0.55, 1.15, p), -4.4);
+      const auraS = lerp(10.5, 14.5, p);
       canopyAura.scale.set(auraS, auraS * 0.84, 1);
 
       // =======================================================================
@@ -774,34 +718,34 @@ export function SakuraStage3D({ progressRef, atmosphere }: SakuraStage3DProps) {
       petalMat.color.lerp(isDawn ? dawnPetalTint : nightPetalTint, 0.09);
       moteMat.color.lerp(isDawn ? dawnMote : nightMote, 0.09);
       moteMat.opacity +=
-        ((isDawn ? lerp(0.22, 0.44, p) : lerp(0.3, 0.68, p)) -
+        ((isDawn ? lerp(0.22, 0.42, p) : lerp(0.3, 0.64, p)) -
           moteMat.opacity) *
         0.09;
 
       const driftIntensity = clamp01(
-        lerp(0.14, 1.0, smoothstep(0.03, 0.82, p)) + windGust * 0.36
+        lerp(0.14, 1.0, smoothstep(0.04, 0.84, p)) + windGust * 0.22
       );
       const windStep = prefersReducedMotion
         ? 0
-        : dt * (0.58 + driftIntensity * 1.05 + windGust * 2.6);
+        : dt * (0.52 + driftIntensity * 0.85 + windGust * 1.15);
       const spanX = isCompact ? 3.1 : 8.0;
-      const scaleBoost = isCompact ? 1.04 : 1.0;
+      const scaleBoost = isCompact ? 1.02 : 1.0;
 
       for (let i = 0; i < PETAL_COUNT; i += 1) {
         const pt = petals[i];
         pt.x +=
-          (pt.vx * (0.64 + driftIntensity * 0.85) +
-            Math.sin(elapsed * 1.1 + pt.phase) * 0.24 +
-            signedGust * 1.35) *
+          (pt.vx * (0.62 + driftIntensity * 0.72) +
+            Math.sin(elapsed * 0.95 + pt.phase) * 0.2 +
+            signedGust * 0.55) *
           windStep;
         pt.y +=
-          (pt.vy * (0.64 + driftIntensity * 0.55) +
-            Math.cos(elapsed * 0.88 + pt.phase) * 0.14 -
-            signedGust * 0.5) *
+          (pt.vy * (0.62 + driftIntensity * 0.5) +
+            Math.cos(elapsed * 0.8 + pt.phase) * 0.12 -
+            signedGust * 0.22) *
           windStep;
-        pt.rx += (pt.vrx + signedGust * 1.35) * windStep * 0.88;
-        pt.ry += (pt.vry + signedGust * 1.55) * windStep * 0.92;
-        pt.rz += pt.vrz * windStep * 0.78;
+        pt.rx += (pt.vrx + signedGust * 0.65) * windStep * 0.82;
+        pt.ry += (pt.vry + signedGust * 0.75) * windStep * 0.86;
+        pt.rz += pt.vrz * windStep * 0.74;
 
         if (pt.x > spanX || pt.x < -spanX - 1.2 || pt.y < -4.2 || pt.y > 6.2) {
           pt.x = -spanX + Math.random() * (spanX * 1.85);

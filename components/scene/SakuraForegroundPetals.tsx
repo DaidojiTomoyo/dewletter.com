@@ -162,23 +162,23 @@ export function SakuraForegroundPetals({
 
       const targetP = clamp01(progressRef.current);
       const deltaP = targetP - smoothP;
-      smoothP += deltaP * 0.11;
+      smoothP += deltaP * 0.09;
 
-      // Scroll-velocity wind impulse: every wheel turn or thumb swipe immediately whips a gentle cherry gust!
-      const rawImpulse = Math.min(2.2, Math.abs(deltaP) * 26);
-      windGust += (rawImpulse - windGust) * (rawImpulse > windGust ? 0.24 : 0.065);
-      const targetSigned = Math.max(-1.8, Math.min(1.8, deltaP * 24));
-      signedGust += (targetSigned - signedGust) * 0.14;
+      // Silky gentle cherry breeze boost on scroll (smooth, never frantic)
+      const rawImpulse = Math.min(1.15, Math.abs(deltaP) * 11);
+      windGust += (rawImpulse - windGust) * (rawImpulse > windGust ? 0.15 : 0.055);
+      const targetSigned = Math.max(-0.9, Math.min(0.9, deltaP * 10));
+      signedGust += (targetSigned - signedGust) * 0.09;
 
       const isDawn = atmosphereRef.current === "dawn";
       const isCompact = width < 768;
-      const sizeScale = isCompact ? 1.08 : 1.0;
+      const sizeScale = isCompact ? 1.04 : 1.0;
 
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.clearRect(0, 0, width, height);
 
-      // Active density ramps immediately as soon as user starts scrolling (plus brief surge on swipe!)
-      const activeLevel = clamp01(smoothP * 1.15 + windGust * 0.38);
+      // Active density ramps gracefully with scroll progress
+      const activeLevel = clamp01(smoothP * 1.12 + windGust * 0.22);
 
       for (let i = 0; i < petals.length; i += 1) {
         const pt = petals[i];
@@ -187,17 +187,16 @@ export function SakuraForegroundPetals({
             ? 1
             : smoothstep(pt.threshold - 0.05, pt.threshold + 0.12, activeLevel);
 
-        // Physics runs continuously so revealed petals are already gracefully mid-flight
-        const speedMult = 0.65 + smoothP * 0.7 + windGust * 2.25;
+        const speedMult = 0.6 + smoothP * 0.58 + windGust * 1.05;
         const breezeX =
           (pt.vx * speedMult +
-            Math.sin(elapsed * 1.15 + pt.phase) * 24 +
-            signedGust * 130 * pt.depth) *
+            Math.sin(elapsed * 0.95 + pt.phase) * 20 +
+            signedGust * 62 * pt.depth) *
           dt;
         const breezeY =
-          (pt.vy * (0.65 + smoothP * 0.55 + windGust * 1.2) +
-            Math.cos(elapsed * 0.9 + pt.phase) * 14 -
-            signedGust * 55 * pt.depth) *
+          (pt.vy * (0.6 + smoothP * 0.45 + windGust * 0.7) +
+            Math.cos(elapsed * 0.8 + pt.phase) * 12 -
+            signedGust * 26 * pt.depth) *
           dt;
 
         pt.x += breezeX;
