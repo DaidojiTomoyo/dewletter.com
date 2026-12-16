@@ -4,11 +4,13 @@ import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import * as THREE from "three";
 
+import type { WorkTheme } from "@/lib/works";
+
 interface LiquidShaderImageProps {
   src: string;
   alt: string;
   sizes?: string;
-  tint?: "winter" | "sakura";
+  tint?: WorkTheme;
   className?: string;
 }
 
@@ -146,7 +148,9 @@ export function LiquidShaderImage({
     const tintColor =
       tint === "winter"
         ? new THREE.Color(0xffe1a8)
-        : new THREE.Color(0xf7cadb);
+        : tint === "scenery"
+          ? new THREE.Color(0x9ee0ce)
+          : new THREE.Color(0xf7cadb);
 
     const uniforms = {
       uTexture: { value: null as THREE.Texture | null },

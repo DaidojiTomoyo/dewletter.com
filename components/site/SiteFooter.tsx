@@ -98,6 +98,17 @@ export function SiteFooter({
             <ul className="mt-3.5 space-y-2.5 text-sm">
               <li>
                 <a
+                  href={SITE.works.scenery.url}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="group inline-flex items-center gap-1.5 text-fg-soft transition-colors hover:text-jade"
+                >
+                  <span>{copy.sceneryWork}</span>
+                  <ArrowUpRight className="h-3.5 w-3.5 text-jade transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+                </a>
+              </li>
+              <li>
+                <a
                   href={SITE.works.christmas.url}
                   target="_blank"
                   rel="noreferrer"

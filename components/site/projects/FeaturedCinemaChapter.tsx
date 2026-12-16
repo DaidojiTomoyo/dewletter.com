@@ -28,7 +28,33 @@ export function FeaturedCinemaChapter({
   const inView = useInView(articleRef, { once: true, amount: 0.16 });
   const [liveActive, setLiveActive] = useState(false);
 
-  const isWinter = work.theme === "winter";
+  const themeStyles =
+    work.theme === "scenery"
+      ? {
+          borderVar: "var(--accent-jade-border)",
+          dot: "bg-jade",
+          badge: "border-jade-border bg-jade-soft text-jade",
+          playHover: "hover:border-jade-border hover:text-jade",
+          playIcon: "text-jade",
+          iframeHover: "hover:border-emerald-200 hover:text-emerald-200",
+        }
+      : work.theme === "winter"
+        ? {
+            borderVar: "var(--accent-gold-border)",
+            dot: "bg-gold",
+            badge: "border-gold-border bg-gold-soft text-gold",
+            playHover: "hover:border-gold-border hover:text-gold",
+            playIcon: "text-gold",
+            iframeHover: "hover:border-amber-200 hover:text-amber-200",
+          }
+        : {
+            borderVar: "var(--accent-border)",
+            dot: "bg-accent",
+            badge: "border-accent-border bg-accent-soft text-accent",
+            playHover: "hover:border-accent-border hover:text-accent",
+            playIcon: "text-accent",
+            iframeHover: "hover:border-pink-200 hover:text-pink-200",
+          };
   const reverseOnDesktop = index % 2 === 1;
   const primaryHref = work.url ?? work.repoUrl;
   const cursorLabel = work.url ? "VISIT ↗" : "SOURCE ↗";
@@ -48,9 +74,7 @@ export function FeaturedCinemaChapter({
         aria-hidden="true"
         className="pointer-events-none absolute inset-x-8 top-0 h-px"
         style={{
-          background: isWinter
-            ? "linear-gradient(90deg, transparent, var(--accent-gold-border), transparent)"
-            : "linear-gradient(90deg, transparent, var(--accent-border), transparent)",
+          background: `linear-gradient(90deg, transparent, ${themeStyles.borderVar}, transparent)`,
         }}
       />
 
@@ -64,9 +88,7 @@ export function FeaturedCinemaChapter({
           <div className="mb-3 flex items-center justify-between gap-3 px-1">
             <div className="tabular-mono flex shrink-0 items-center gap-2 whitespace-nowrap text-[10px] tracking-[0.18em] text-fg-muted">
               <span
-                className={`h-1.5 w-1.5 shrink-0 rounded-full ${
-                  isWinter ? "bg-gold" : "bg-accent"
-                }`}
+                className={`h-1.5 w-1.5 shrink-0 rounded-full ${themeStyles.dot}`}
               />
               <span>
                 {work.index} / {paddedTotal}
@@ -81,9 +103,7 @@ export function FeaturedCinemaChapter({
           <div
             className="relative aspect-[16/10] w-full flex-1 overflow-hidden rounded-[16px] border"
             style={{
-              borderColor: isWinter
-                ? "var(--accent-gold-border)"
-                : "var(--accent-border)",
+              borderColor: themeStyles.borderVar,
               backgroundColor: "var(--bg-plate-matte)",
             }}
           >
@@ -107,7 +127,7 @@ export function FeaturedCinemaChapter({
                   <button
                     type="button"
                     onClick={() => setLiveActive(false)}
-                    className="absolute top-3 right-3 z-20 inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-white/25 bg-black/75 px-3.5 py-1.5 text-[11px] font-medium tracking-[0.06em] text-white backdrop-blur-md transition-colors hover:border-amber-200 hover:text-amber-200"
+                    className={`absolute top-3 right-3 z-20 inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-white/25 bg-black/75 px-3.5 py-1.5 text-[11px] font-medium tracking-[0.06em] text-white backdrop-blur-md transition-colors ${themeStyles.iframeHover}`}
                   >
                     <X className="h-3.5 w-3.5" />
                     <span>{copy.exitLivePreview}</span>
@@ -161,7 +181,7 @@ export function FeaturedCinemaChapter({
                       type="button"
                       data-cursor-label="PLAY"
                       onClick={() => setLiveActive(true)}
-                      className="group/play absolute right-3.5 bottom-3.5 z-10 inline-flex cursor-pointer items-center gap-2 rounded-full border border-white/25 bg-black/68 px-3.5 py-2 text-[11px] font-medium tracking-[0.08em] text-white backdrop-blur-md transition-all duration-300 hover:border-amber-200/80 hover:bg-black/85 hover:text-amber-200"
+                      className={`group/play absolute right-3.5 bottom-3.5 z-10 inline-flex cursor-pointer items-center gap-2 rounded-full border border-white/25 bg-black/68 px-3.5 py-2 text-[11px] font-medium tracking-[0.08em] text-white backdrop-blur-md transition-all duration-300 hover:bg-black/85 ${themeStyles.iframeHover}`}
                     >
                       <Play className="h-3 w-3 fill-current transition-transform duration-300 group-hover/play:scale-110" />
                       <span>{copy.livePreview}</span>
@@ -185,16 +205,10 @@ export function FeaturedCinemaChapter({
                 {work.index}
               </span>
               <span
-                className={`tabular-mono inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-[10px] font-medium tracking-[0.18em] uppercase ${
-                  isWinter
-                    ? "border-gold-border bg-gold-soft text-gold"
-                    : "border-accent-border bg-accent-soft text-accent"
-                }`}
+                className={`tabular-mono inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-[10px] font-medium tracking-[0.18em] uppercase ${themeStyles.badge}`}
               >
                 <span
-                  className={`h-1.5 w-1.5 rounded-full ${
-                    isWinter ? "bg-gold" : "bg-accent"
-                  }`}
+                  className={`h-1.5 w-1.5 rounded-full ${themeStyles.dot}`}
                 />
                 {work.status} · {work.year}
               </span>
@@ -259,7 +273,7 @@ export function FeaturedCinemaChapter({
               <button
                 type="button"
                 onClick={() => setLiveActive((prev) => !prev)}
-                className="atelier-pill inline-flex cursor-pointer items-center gap-1.5 rounded-full px-4 py-2.5 text-xs font-medium tracking-[0.06em] text-fg transition-colors hover:border-gold-border hover:text-gold"
+                className={`atelier-pill inline-flex cursor-pointer items-center gap-1.5 rounded-full px-4 py-2.5 text-xs font-medium tracking-[0.06em] text-fg transition-colors ${themeStyles.playHover}`}
               >
                 {liveActive ? (
                   <>
@@ -268,7 +282,7 @@ export function FeaturedCinemaChapter({
                   </>
                 ) : (
                   <>
-                    <Play className="h-3 w-3 fill-current text-gold" />
+                    <Play className={`h-3 w-3 fill-current ${themeStyles.playIcon}`} />
                     <span>{copy.livePreview}</span>
                   </>
                 )}

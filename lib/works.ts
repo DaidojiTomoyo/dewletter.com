@@ -1,8 +1,10 @@
 import type { SiteDictionary, WorkCategory } from "@/lib/i18n";
 import { SITE } from "@/lib/site";
 
+export type WorkTheme = "scenery" | "winter" | "sakura";
+
 export interface WorkItem {
-  id: "christmas" | "dewletter";
+  id: "scenery" | "christmas" | "dewletter";
   index: string;
   featured: boolean;
   category: WorkCategory;
@@ -15,7 +17,7 @@ export interface WorkItem {
   repoUrl?: string;
   previewImage: string;
   stack: readonly string[];
-  theme: "winter" | "sakura";
+  theme: WorkTheme;
   liveEmbeddable?: boolean;
 }
 
@@ -26,8 +28,24 @@ export function getAllWorks(dict: SiteDictionary): WorkItem[] {
   const copy = dict.projects.works;
   return [
     {
-      id: "christmas",
+      id: "scenery",
       index: "01",
+      featured: true,
+      category: "interactive",
+      status: copy.scenery.status,
+      title: copy.scenery.title,
+      domain: SITE.works.scenery.domain,
+      desc: copy.scenery.desc,
+      year: String(SITE.works.scenery.year),
+      url: SITE.works.scenery.url,
+      previewImage: SITE.works.scenery.previewImage,
+      stack: SITE.works.scenery.stack,
+      theme: "scenery",
+      liveEmbeddable: true,
+    },
+    {
+      id: "christmas",
+      index: "02",
       featured: true,
       category: "interactive",
       status: copy.christmas.status,
@@ -44,7 +62,7 @@ export function getAllWorks(dict: SiteDictionary): WorkItem[] {
     },
     {
       id: "dewletter",
-      index: "02",
+      index: "03",
       featured: true,
       category: "web",
       status: copy.dewletter.status,

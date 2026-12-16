@@ -265,11 +265,20 @@ export function AboutPageClient({ locale, dict }: AboutPageClientProps) {
                   </dd>
                 </div>
 
-                <div className="flex items-center justify-between gap-4 py-3.5">
+                <div className="flex flex-col justify-between gap-2 py-3.5 sm:flex-row sm:items-center">
                   <dt className="tabular-mono text-[10px] tracking-[0.2em] text-fg-muted uppercase">
                     {copy.labels.featured}
                   </dt>
-                  <dd>
+                  <dd className="flex flex-wrap items-center gap-x-4 gap-y-1.5 sm:justify-end">
+                    <a
+                      href={SITE.works.scenery.url}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="editorial-link tabular-mono inline-flex items-center gap-1 text-fg-soft transition-colors hover:text-jade"
+                    >
+                      <span>{SITE.works.scenery.domain}</span>
+                      <ArrowUpRight className="h-3.5 w-3.5 text-jade" />
+                    </a>
                     <a
                       href={SITE.works.christmas.url}
                       target="_blank"

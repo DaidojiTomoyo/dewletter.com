@@ -13,6 +13,13 @@ export const SITE = {
   repoUrl: "https://github.com/DaidojiTomoyo/dewletter.com",
   stack: ["Next.js", "React", "Three.js", "WebGL", "Cloudflare"] as const,
   works: {
+    scenery: {
+      domain: "scenery.dewletter.com",
+      url: "https://scenery.dewletter.com/",
+      previewImage: "/projects/scenery.webp",
+      year: 2026,
+      stack: ["Next.js", "Three.js", "WebGL", "Cloudflare"] as const,
+    },
     christmas: {
       domain: "christmas.dewletter.com",
       url: "https://christmas.dewletter.com/",

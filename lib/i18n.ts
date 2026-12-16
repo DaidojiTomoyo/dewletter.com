@@ -56,6 +56,11 @@ export interface SiteDictionary {
     categoryLabel: string;
     stackLabel: string;
     works: {
+      scenery: {
+        status: string;
+        title: string;
+        desc: string;
+      };
       christmas: {
         status: string;
         title: string;
@@ -88,6 +93,7 @@ export interface SiteDictionary {
     navTitle: string;
     linksTitle: string;
     atmosphereTitle: string;
+    sceneryWork: string;
     christmasWork: string;
     sourceRepo: string;
     backToTop: string;
@@ -139,6 +145,11 @@ const DICTIONARIES: Record<Locale, SiteDictionary> = {
       categoryLabel: "类别",
       stackLabel: "技术栈",
       works: {
+        scenery: {
+          status: "LIVE",
+          title: "景录",
+          desc: "实景三维山水漫游，收录杭州西湖、宁波东钱湖，支持步行泛舟与五种时辰天气切换。",
+        },
         christmas: {
           status: "LIVE",
           title: "雪夜圣诞树",
@@ -171,6 +182,7 @@ const DICTIONARIES: Record<Locale, SiteDictionary> = {
       navTitle: "导航",
       linksTitle: "链接",
       atmosphereTitle: "主题",
+      sceneryWork: "景录",
       christmasWork: "雪夜圣诞树",
       sourceRepo: "主站源码",
       backToTop: "顶部",
@@ -220,6 +232,11 @@ const DICTIONARIES: Record<Locale, SiteDictionary> = {
       categoryLabel: "Category",
       stackLabel: "Stack",
       works: {
+        scenery: {
+          status: "LIVE",
+          title: "Scenery",
+          desc: "Interactive 3D landscape roaming across West Lake and Dongqian Lake with walking, boating, and 5 time/weather moods.",
+        },
         christmas: {
           status: "LIVE",
           title: "Snowy Night Tree",
@@ -252,6 +269,7 @@ const DICTIONARIES: Record<Locale, SiteDictionary> = {
       navTitle: "Navigation",
       linksTitle: "Links",
       atmosphereTitle: "Mode",
+      sceneryWork: "Scenery",
       christmasWork: "Snowy Night Tree",
       sourceRepo: "Source",
       backToTop: "Top",

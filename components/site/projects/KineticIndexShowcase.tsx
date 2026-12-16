@@ -7,7 +7,7 @@ import { ArrowUpRight, Play, X } from "lucide-react";
 import { MagneticButton } from "@/components/site/MagneticButton";
 import { LiquidShaderImage } from "@/components/site/projects/LiquidShaderImage";
 import type { SiteDictionary } from "@/lib/i18n";
-import type { WorkItem } from "@/lib/works";
+import type { WorkItem, WorkTheme } from "@/lib/works";
 
 export type ArchiveViewMode = "index" | "gallery";
 
@@ -18,6 +18,31 @@ interface KineticIndexShowcaseProps {
 }
 
 const LUXURY_EASE = [0.16, 1, 0.3, 1] as const;
+
+function getWorkAccent(theme: WorkTheme) {
+  if (theme === "scenery") {
+    return {
+      dot: "bg-jade",
+      text: "text-jade",
+      borderVar: "var(--accent-jade-border)",
+      playHover: "hover:border-jade-border hover:text-jade",
+    };
+  }
+  if (theme === "winter") {
+    return {
+      dot: "bg-gold",
+      text: "text-gold",
+      borderVar: "var(--accent-gold-border)",
+      playHover: "hover:border-gold-border hover:text-gold",
+    };
+  }
+  return {
+    dot: "bg-accent",
+    text: "text-accent",
+    borderVar: "var(--accent-border)",
+    playHover: "hover:border-accent-border hover:text-accent",
+  };
+}
 
 export function KineticIndexShowcase({
   dict,
@@ -38,7 +63,7 @@ export function KineticIndexShowcase({
     return (
       <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
         {works.map((work, idx) => {
-          const isWinter = work.theme === "winter";
+          const accent = getWorkAccent(work.theme);
           const isLive =
             liveWorkId === work.id && work.url && work.liveEmbeddable;
           const primaryHref = work.url ?? work.repoUrl;
@@ -58,11 +83,7 @@ export function KineticIndexShowcase({
             >
               <div className="mb-3 flex items-center justify-between gap-2 px-1">
                 <span className="tabular-mono inline-flex items-center gap-2 text-[10px] tracking-[0.18em] text-fg-muted uppercase">
-                  <span
-                    className={`h-1.5 w-1.5 rounded-full ${
-                      isWinter ? "bg-gold" : "bg-accent"
-                    }`}
-                  />
+                  <span className={`h-1.5 w-1.5 rounded-full ${accent.dot}`} />
                   <span>{work.status}</span>
                 </span>
                 <span className="font-accent text-lg italic text-gold">
@@ -73,9 +94,7 @@ export function KineticIndexShowcase({
               <div
                 className="relative aspect-[16/10] w-full overflow-hidden rounded-[14px] border"
                 style={{
-                  borderColor: isWinter
-                    ? "var(--accent-gold-border)"
-                    : "var(--accent-border)",
+                  borderColor: accent.borderVar,
                   backgroundColor: "var(--bg-plate-matte)",
                 }}
               >
@@ -205,7 +224,7 @@ export function KineticIndexShowcase({
           <AnimatePresence initial={false}>
             {works.map((work) => {
               const isSelected = activeWork?.id === work.id;
-              const isWinter = work.theme === "winter";
+              const accent = getWorkAccent(work.theme);
               const primaryHref = work.url ?? work.repoUrl;
 
               return (
@@ -232,9 +251,9 @@ export function KineticIndexShowcase({
                 >
                   <span
                     aria-hidden="true"
-                    className={`pointer-events-none absolute inset-y-5 left-0 w-[2.5px] rounded-r-full transition-transform duration-300 ${
-                      isWinter ? "bg-gold" : "bg-accent"
-                    } ${isSelected ? "scale-y-100" : "scale-y-0"}`}
+                    className={`pointer-events-none absolute inset-y-5 left-0 w-[2.5px] rounded-r-full transition-transform duration-300 ${accent.dot} ${
+                      isSelected ? "scale-y-100" : "scale-y-0"
+                    }`}
                   />
 
                   <div className="flex flex-col gap-4">
@@ -256,13 +275,7 @@ export function KineticIndexShowcase({
                         </span>
                         <div>
                           <div className="tabular-mono flex flex-wrap items-center gap-2 text-[10px] tracking-[0.18em] text-fg-muted uppercase">
-                            <span
-                              className={
-                                isWinter ? "text-gold" : "text-accent"
-                              }
-                            >
-                              {work.status}
-                            </span>
+                            <span className={accent.text}>{work.status}</span>
                             <span>/</span>
                             <span>{copy.filters[work.category]}</span>
                             <span>/</span>
@@ -306,7 +319,7 @@ export function KineticIndexShowcase({
                                 liveWorkId === work.id ? null : work.id
                               );
                             }}
-                            className="atelier-pill hidden cursor-pointer items-center gap-1.5 rounded-full px-3.5 py-1.5 text-[11px] font-medium text-fg transition-colors hover:border-gold-border hover:text-gold lg:inline-flex"
+                            className={`atelier-pill hidden cursor-pointer items-center gap-1.5 rounded-full px-3.5 py-1.5 text-[11px] font-medium text-fg transition-colors lg:inline-flex ${accent.playHover}`}
                           >
                             {liveWorkId === work.id ? (
                               <>
@@ -315,7 +328,7 @@ export function KineticIndexShowcase({
                               </>
                             ) : (
                               <>
-                                <Play className="h-3 w-3 fill-current text-gold" />
+                                <Play className={`h-3 w-3 fill-current ${accent.text}`} />
                                 <span>{copy.livePreview}</span>
                               </>
                             )}
@@ -359,123 +372,125 @@ export function KineticIndexShowcase({
 
       {/* RIGHT (5 cols, Desktop Sticky): Pinned Preview Stage */}
       {activeWork ? (
-        <aside
-          data-no-breeze
-          className="atelier-surface-strong sticky top-28 hidden flex-col overflow-hidden rounded-[24px] p-4 lg:col-span-5 lg:flex"
-        >
-          <div className="mb-3 flex items-center justify-between gap-2 px-1">
-            <span className="tabular-mono inline-flex items-center gap-2 text-[10px] tracking-[0.18em] text-fg-muted">
-              <span
-                className={`h-1.5 w-1.5 rounded-full ${
-                  activeWork.theme === "winter" ? "bg-gold" : "bg-accent"
-                }`}
-              />
-              <span>NO.{activeWork.index}</span>
-            </span>
-            <span className="tabular-mono truncate text-[10px] tracking-[0.12em] text-fg-muted">
-              {activeWork.domain}
-            </span>
-          </div>
+        (() => {
+          const activeAccent = getWorkAccent(activeWork.theme);
+          return (
+            <aside
+              data-no-breeze
+              className="atelier-surface-strong sticky top-28 hidden flex-col overflow-hidden rounded-[24px] p-4 lg:col-span-5 lg:flex"
+            >
+              <div className="mb-3 flex items-center justify-between gap-2 px-1">
+                <span className="tabular-mono inline-flex items-center gap-2 text-[10px] tracking-[0.18em] text-fg-muted">
+                  <span
+                    className={`h-1.5 w-1.5 rounded-full ${activeAccent.dot}`}
+                  />
+                  <span>NO.{activeWork.index}</span>
+                </span>
+                <span className="tabular-mono truncate text-[10px] tracking-[0.12em] text-fg-muted">
+                  {activeWork.domain}
+                </span>
+              </div>
 
-          <div
-            className="relative aspect-[4/3] w-full overflow-hidden rounded-[14px] border"
-            style={{
-              borderColor:
-                activeWork.theme === "winter"
-                  ? "var(--accent-gold-border)"
-                  : "var(--accent-border)",
-              backgroundColor: "var(--bg-plate-matte)",
-            }}
-          >
-            {liveWorkId === activeWork.id &&
-            activeWork.url &&
-            activeWork.liveEmbeddable ? (
               <div
-                data-cursor="hide"
-                className="relative h-full w-full bg-[#060811]"
+                className="relative aspect-[4/3] w-full overflow-hidden rounded-[14px] border"
+                style={{
+                  borderColor: activeAccent.borderVar,
+                  backgroundColor: "var(--bg-plate-matte)",
+                }}
               >
-                <iframe
-                  src={activeWork.url}
-                  title={activeWork.title}
-                  className="h-full w-full border-0"
-                  allow="autoplay"
-                />
-                <button
-                  type="button"
-                  onClick={() => setLiveWorkId(null)}
-                  className="absolute top-3 right-3 z-20 inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-white/25 bg-black/75 px-3 py-1 text-[11px] font-medium text-white backdrop-blur-md hover:border-amber-200 hover:text-amber-200"
-                >
-                  <X className="h-3 w-3" />
-                  <span>{copy.exitLivePreview}</span>
-                </button>
-              </div>
-            ) : (
-              <motion.div
-                animate={{ y: `${-activeIndex * 100}%` }}
-                transition={{ duration: 0.56, ease: [0.76, 0, 0.24, 1] }}
-                className="h-full w-full will-change-transform"
-              >
-                {works.map((work) => (
-                  <div key={work.id} className="relative h-full w-full">
-                    <Image
-                      src={work.previewImage}
-                      alt={work.title}
-                      fill
-                      unoptimized
-                      sizes="480px"
-                      className="object-cover object-top"
+                {liveWorkId === activeWork.id &&
+                activeWork.url &&
+                activeWork.liveEmbeddable ? (
+                  <div
+                    data-cursor="hide"
+                    className="relative h-full w-full bg-[#060811]"
+                  >
+                    <iframe
+                      src={activeWork.url}
+                      title={activeWork.title}
+                      className="h-full w-full border-0"
+                      allow="autoplay"
                     />
+                    <button
+                      type="button"
+                      onClick={() => setLiveWorkId(null)}
+                      className="absolute top-3 right-3 z-20 inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-white/25 bg-black/75 px-3 py-1 text-[11px] font-medium text-white backdrop-blur-md hover:border-amber-200 hover:text-amber-200"
+                    >
+                      <X className="h-3 w-3" />
+                      <span>{copy.exitLivePreview}</span>
+                    </button>
                   </div>
-                ))}
-              </motion.div>
-            )}
-          </div>
-
-          <div className="mt-4 flex items-center justify-between gap-3 px-1">
-            <div className="min-w-0">
-              <div className="truncate font-display text-lg font-medium text-fg">
-                {activeWork.title}
-              </div>
-              <div className="tabular-mono truncate text-[10.5px] text-fg-muted">
-                {activeWork.domain}
-              </div>
-            </div>
-
-            {activeWork.liveEmbeddable && activeWork.url ? (
-              <button
-                type="button"
-                onClick={() =>
-                  setLiveWorkId(
-                    liveWorkId === activeWork.id ? null : activeWork.id
-                  )
-                }
-                className="atelier-pill inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-full px-3.5 py-2 text-[11px] font-medium text-fg transition-colors hover:border-gold-border hover:text-gold"
-              >
-                {liveWorkId === activeWork.id ? (
-                  <>
-                    <X className="h-3 w-3" />
-                    <span>{copy.exitLivePreview}</span>
-                  </>
                 ) : (
-                  <>
-                    <Play className="h-3 w-3 fill-current text-gold" />
-                    <span>{copy.livePreview}</span>
-                  </>
+                  <motion.div
+                    animate={{ y: `${-activeIndex * 100}%` }}
+                    transition={{ duration: 0.56, ease: [0.76, 0, 0.24, 1] }}
+                    className="h-full w-full will-change-transform"
+                  >
+                    {works.map((work) => (
+                      <div key={work.id} className="relative h-full w-full">
+                        <Image
+                          src={work.previewImage}
+                          alt={work.title}
+                          fill
+                          unoptimized
+                          sizes="480px"
+                          className="object-cover object-top"
+                        />
+                      </div>
+                    ))}
+                  </motion.div>
                 )}
-              </button>
-            ) : activeWork.repoUrl ? (
-              <a
-                href={activeWork.repoUrl}
-                target="_blank"
-                rel="noreferrer"
-                className="atelier-pill inline-flex shrink-0 items-center gap-1.5 rounded-full px-3.5 py-2 text-[11px] font-medium text-fg transition-colors hover:border-accent-border hover:text-accent"
-              >
-                <span>{copy.viewSource}</span>
-                <ArrowUpRight className="h-3 w-3" />
-              </a>
-            ) : null}
-          </div>
-        </aside>
+              </div>
+
+              <div className="mt-4 flex items-center justify-between gap-3 px-1">
+                <div className="min-w-0">
+                  <div className="truncate font-display text-lg font-medium text-fg">
+                    {activeWork.title}
+                  </div>
+                  <div className="tabular-mono truncate text-[10.5px] text-fg-muted">
+                    {activeWork.domain}
+                  </div>
+                </div>
+
+                {activeWork.liveEmbeddable && activeWork.url ? (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setLiveWorkId(
+                        liveWorkId === activeWork.id ? null : activeWork.id
+                      )
+                    }
+                    className={`atelier-pill inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-full px-3.5 py-2 text-[11px] font-medium text-fg transition-colors ${activeAccent.playHover}`}
+                  >
+                    {liveWorkId === activeWork.id ? (
+                      <>
+                        <X className="h-3 w-3" />
+                        <span>{copy.exitLivePreview}</span>
+                      </>
+                    ) : (
+                      <>
+                        <Play
+                          className={`h-3 w-3 fill-current ${activeAccent.text}`}
+                        />
+                        <span>{copy.livePreview}</span>
+                      </>
+                    )}
+                  </button>
+                ) : activeWork.repoUrl ? (
+                  <a
+                    href={activeWork.repoUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="atelier-pill inline-flex shrink-0 items-center gap-1.5 rounded-full px-3.5 py-2 text-[11px] font-medium text-fg transition-colors hover:border-accent-border hover:text-accent"
+                  >
+                    <span>{copy.viewSource}</span>
+                    <ArrowUpRight className="h-3 w-3" />
+                  </a>
+                ) : null}
+              </div>
+            </aside>
+          );
+        })()
       ) : null}
     </div>
   );

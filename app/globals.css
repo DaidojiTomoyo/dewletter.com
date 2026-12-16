@@ -34,6 +34,10 @@
   --accent-gold-soft: rgba(232, 199, 140, 0.13);
   --accent-gold-border: rgba(232, 199, 140, 0.36);
 
+  --accent-jade: #8fd3c0;
+  --accent-jade-soft: rgba(143, 211, 192, 0.12);
+  --accent-jade-border: rgba(143, 211, 192, 0.34);
+
   /* Primary Interactive Call-to-Action */
   --cta-bg: #f6efe9;
   --cta-fg: #120f17;
@@ -88,6 +92,10 @@
   --accent-gold-soft: rgba(140, 99, 41, 0.1);
   --accent-gold-border: rgba(140, 99, 41, 0.32);
 
+  --accent-jade: #2b7a68;
+  --accent-jade-soft: rgba(43, 122, 104, 0.1);
+  --accent-jade-border: rgba(43, 122, 104, 0.32);
+
   /* Primary Interactive Call-to-Action */
   --cta-bg: #20171c;
   --cta-fg: #fbf7f3;
@@ -127,6 +135,9 @@
   --color-gold: var(--accent-gold);
   --color-gold-soft: var(--accent-gold-soft);
   --color-gold-border: var(--accent-gold-border);
+  --color-jade: var(--accent-jade);
+  --color-jade-soft: var(--accent-jade-soft);
+  --color-jade-border: var(--accent-jade-border);
   --color-cta: var(--cta-bg);
   --color-cta-fg: var(--cta-fg);
   --color-cta-hover: var(--cta-hover);
