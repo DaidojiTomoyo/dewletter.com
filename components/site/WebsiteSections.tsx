@@ -1,25 +1,34 @@
 "use client";
 
-import { motion } from "motion/react";
+import { useRef } from "react";
+import { motion, useScroll, useTransform } from "motion/react";
 import { ArrowUpRight } from "lucide-react";
 import { SakuraGlassCard } from "@/components/scene/SakuraGlassCard";
 import { SakuraMark } from "@/components/site/SakuraMark";
 import type { SiteDictionary } from "@/lib/i18n";
 import { SITE } from "@/lib/site";
 
-const REVEAL_VIEWPORT = { once: true, amount: 0.16 } as const;
+const REVEAL_VIEWPORT = { once: false, amount: 0.14 } as const;
 const REVEAL_TRANSITION = {
-  duration: 0.6,
+  duration: 0.65,
   ease: [0.22, 1, 0.36, 1] as const,
 };
 
 export function ProjectsSection({ dict }: { dict: SiteDictionary }) {
   const copy = dict.projects;
+  const sectionRef = useRef<HTMLElement>(null);
+  const { scrollYProgress } = useScroll({
+    target: sectionRef,
+    offset: ["start end", "end start"],
+  });
+  const flagshipY = useTransform(scrollYProgress, [0, 1], [32, -26]);
+  const slotY = useTransform(scrollYProgress, [0, 1], [52, -38]);
 
   return (
     <section
+      ref={sectionRef}
       id="projects"
-      className="scroll-mt-24 px-5 py-28 sm:px-8 sm:py-40 lg:px-14"
+      className="scroll-mt-24 px-5 py-36 sm:px-8 sm:py-48 lg:px-14"
     >
       <div className="mx-auto max-w-[1160px]">
         <motion.div
@@ -49,11 +58,12 @@ export function ProjectsSection({ dict }: { dict: SiteDictionary }) {
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
           {/* Real Flagship Repository Card */}
           <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            whileInView={{ opacity: 1, y: 0 }}
+            initial={{ opacity: 0, scale: 0.96 }}
+            whileInView={{ opacity: 1, scale: 1 }}
             viewport={REVEAL_VIEWPORT}
             transition={REVEAL_TRANSITION}
-            className="lg:col-span-7"
+            style={{ y: flagshipY }}
+            className="will-change-transform lg:col-span-7"
           >
             <SakuraGlassCard className="flex h-full flex-col justify-between p-6 sm:p-8">
               <div>
@@ -111,11 +121,12 @@ export function ProjectsSection({ dict }: { dict: SiteDictionary }) {
 
           {/* Quiet Extensible Slot for Future Projects */}
           <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            whileInView={{ opacity: 1, y: 0 }}
+            initial={{ opacity: 0, scale: 0.96 }}
+            whileInView={{ opacity: 1, scale: 1 }}
             viewport={REVEAL_VIEWPORT}
             transition={{ ...REVEAL_TRANSITION, delay: 0.08 }}
-            className="lg:col-span-5"
+            style={{ y: slotY }}
+            className="will-change-transform lg:col-span-5"
           >
             <div
               className="flex h-full min-h-[210px] flex-col items-center justify-center rounded-[24px] border border-dashed border-line-strong/70 p-6 backdrop-blur-md"
@@ -134,19 +145,27 @@ export function ProjectsSection({ dict }: { dict: SiteDictionary }) {
 
 export function AboutSection({ dict }: { dict: SiteDictionary }) {
   const copy = dict.about;
+  const sectionRef = useRef<HTMLElement>(null);
+  const { scrollYProgress } = useScroll({
+    target: sectionRef,
+    offset: ["start end", "end start"],
+  });
+  const cardY = useTransform(scrollYProgress, [0, 1], [38, -28]);
 
   return (
     <section
+      ref={sectionRef}
       id="about"
-      className="scroll-mt-24 px-5 py-28 sm:px-8 sm:py-40 lg:px-14"
+      className="scroll-mt-24 px-5 py-36 sm:px-8 sm:py-48 lg:px-14"
     >
       <div className="mx-auto flex max-w-[1160px] md:justify-end">
         <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          whileInView={{ opacity: 1, y: 0 }}
+          initial={{ opacity: 0, scale: 0.96 }}
+          whileInView={{ opacity: 1, scale: 1 }}
           viewport={REVEAL_VIEWPORT}
           transition={REVEAL_TRANSITION}
-          className="w-full max-w-[520px]"
+          style={{ y: cardY }}
+          className="w-full max-w-[520px] will-change-transform"
         >
           <SakuraGlassCard className="p-6 sm:p-8">
             <div className="flex items-center justify-between gap-2">

@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { motion } from "motion/react";
 import { ArrowUpRight, Moon, Sun } from "lucide-react";
 import { SakuraStage3D } from "@/components/scene/SakuraStage3D";
+import { SakuraForegroundPetals } from "@/components/scene/SakuraForegroundPetals";
 import { OverviewPanel } from "@/components/scene/ChapterPanels";
 import { SakuraMark } from "@/components/site/SakuraMark";
 import { MarqueeBand } from "@/components/site/MarqueeBand";
@@ -164,6 +165,12 @@ export function HomeScroll3D({ locale, dict }: HomeScroll3DProps) {
 
       {/* FULL-PAGE IMMERSIVE 3D GROWING SAKURA TREE (Fixed across entire page) */}
       <SakuraStage3D progressRef={progressRef} atmosphere={atmosphere} />
+
+      {/* FOREGROUND DEPTH SILK PETALS (z-25, gently sweeps in front of glass cards on scroll) */}
+      <SakuraForegroundPetals
+        progressRef={progressRef}
+        atmosphere={atmosphere}
+      />
 
       {/* Subtle Atmospheric Vignette & Silk Grain */}
       <div
@@ -344,6 +351,12 @@ export function HomeScroll3D({ locale, dict }: HomeScroll3DProps) {
             </div>
           </div>
         </section>
+
+        {/* PURE VISUAL BREATHING WINDOW: Lets the user watch Early-Spring -> Full-Bloom & Overhang unfold unobstructed */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none h-[36vh] w-full sm:h-[42vh]"
+        />
 
         {/* FULL-WIDTH MARQUEE */}
         <MarqueeBand />

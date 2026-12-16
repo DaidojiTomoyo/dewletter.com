@@ -1,5 +1,6 @@
 "use client";
 
+import { motion, useScroll, useTransform } from "motion/react";
 import { ArrowRight, ArrowUpRight } from "lucide-react";
 import type { SiteDictionary } from "@/lib/i18n";
 import { SITE } from "@/lib/site";
@@ -12,11 +13,16 @@ export function OverviewPanel({
   onExploreProjects: () => void;
 }) {
   const copy = dict.overview;
+  const { scrollY } = useScroll();
+  const heroY = useTransform(scrollY, [0, 460], [0, -44]);
+  const heroOpacity = useTransform(scrollY, [0, 380], [1, 0.14]);
+  const heroScale = useTransform(scrollY, [0, 460], [1, 0.965]);
 
   return (
-    <div
+    <motion.div
       data-hud-interactive
-      className="hero-mobile-surface pointer-events-auto relative w-full max-w-[520px]"
+      style={{ y: heroY, opacity: heroOpacity, scale: heroScale }}
+      className="hero-mobile-surface pointer-events-auto relative w-full max-w-[520px] will-change-transform"
     >
       <div className="tabular-mono sakura-pill inline-flex items-center gap-2 rounded-full px-3 py-1 text-[10px] tracking-[0.18em] text-accent">
         <span className="h-1.5 w-1.5 rounded-full bg-accent" />
@@ -47,6 +53,6 @@ export function OverviewPanel({
           <ArrowUpRight className="h-4 w-4 text-fg-soft transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-accent" />
         </a>
       </div>
-    </div>
+    </motion.div>
   );
 }
