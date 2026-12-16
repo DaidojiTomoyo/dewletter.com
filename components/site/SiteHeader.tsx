@@ -31,11 +31,11 @@ function getRouteHref(locale: Locale, id: NavSectionId): string {
 }
 
 /**
- * Architectural Awwwards-style minimal header with 100% pure page routes:
- * - Home (`/[lang]`)
- * - Projects (`/[lang]/projects`) with subtle superscript count
- * - About (`/[lang]/about`)
- * Zero mixed anchor/route ambiguity across the entire site.
+ * Floating Atelier Header:
+ * - Whisper-open editorial framing at top of page
+ * - Smoothly tightens into a refined translucent glass/washi capsule on scroll
+ *   so scrolling content never collides visually with header controls
+ * - Tactile single-tap atmosphere toggle + crisp bilingual switch + mobile dock
  */
 export function SiteHeader({
   locale,
@@ -49,48 +49,40 @@ export function SiteHeader({
   onLocaleSwitch,
 }: SiteHeaderProps) {
   const paddedCount = String(worksCount).padStart(2, "0");
+  const isDawn = atmosphere === "dawn";
 
   return (
     <>
-      {/* Top Ambient Veil (scrollY = 0) + Solid-to-Feathered Header Shield (scrollY > 8) */}
-      <div
-        aria-hidden="true"
-        className="header-veil pointer-events-none fixed inset-x-0 top-0 z-30 h-24 sm:h-28"
-      />
-      <div
-        aria-hidden="true"
-        className={`header-scroll-shield pointer-events-none fixed inset-x-0 top-0 z-30 h-24 transition-opacity duration-200 sm:h-28 ${
-          isScrolled ? "opacity-100" : "opacity-0"
-        }`}
-      />
-
-      {/* ARCHITECTURAL EDITORIAL HEADER */}
-      <header className="pointer-events-none fixed inset-x-0 top-0 z-40 px-5 pt-4 sm:px-9 sm:pt-6 lg:px-14">
+      <header className="pointer-events-none fixed inset-x-0 top-0 z-40 px-4 pt-3.5 sm:px-8 sm:pt-5 lg:px-12">
         <div
-          className={`mx-auto flex max-w-[1360px] items-center justify-between gap-4 pb-3.5 transition-colors duration-300 ${
-            isScrolled ? "border-b border-line/70" : "border-b border-transparent"
+          className={`mx-auto flex max-w-[1340px] items-center justify-between gap-3 transition-all duration-400 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+            isScrolled
+              ? "header-capsule rounded-full px-4 py-2.5 sm:px-6 sm:py-2.5"
+              : "rounded-full border border-transparent bg-transparent px-1 py-2 sm:px-2"
           }`}
         >
-          {/* Brand Signature -> Home Route */}
+          {/* Left: Brand Signature */}
           <Link
             href={`/${locale}`}
-            className="pointer-events-auto group flex shrink-0 items-center gap-3 text-left"
+            className="pointer-events-auto group flex shrink-0 items-center gap-2.5 text-left sm:gap-3"
           >
-            <SakuraMark className="h-4 w-4 shrink-0 text-accent transition-transform duration-500 group-hover:rotate-72" />
+            <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-accent-border/70 bg-accent-soft text-accent transition-transform duration-500 group-hover:rotate-72 sm:h-8 sm:w-8">
+              <SakuraMark className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
+            </span>
             <div className="leading-none">
-              <div className="font-display whitespace-nowrap text-[16px] font-medium tracking-[0.02em] text-fg sm:text-[17px]">
+              <div className="font-display whitespace-nowrap text-[15.5px] font-medium tracking-[0.02em] text-fg sm:text-[17px]">
                 {SITE.name}
               </div>
-              <div className="tabular-mono mt-0.5 whitespace-nowrap text-[9.5px] tracking-[0.18em] text-fg-muted uppercase">
+              <div className="tabular-mono mt-0.5 whitespace-nowrap text-[9px] tracking-[0.2em] text-fg-muted uppercase">
                 {SITE.domain}
               </div>
             </div>
           </Link>
 
-          {/* Center Pure Page Navigation (Desktop >= 1024px) */}
+          {/* Center: Pure Page Navigation (Desktop >= 1024px) */}
           <nav
             aria-label="Primary navigation"
-            className="pointer-events-auto hidden items-center gap-9 lg:inline-flex"
+            className="pointer-events-auto hidden items-center gap-1 lg:inline-flex"
           >
             {dict.nav.map((item) => {
               const active = item.id === activeRoute;
@@ -100,124 +92,97 @@ export function SiteHeader({
                   key={item.id}
                   href={href}
                   aria-current={active ? "page" : undefined}
-                  className={`relative inline-flex items-baseline gap-1.5 py-1.5 text-[12.5px] tracking-[0.08em] transition-colors ${
+                  className={`relative inline-flex items-baseline gap-1.5 rounded-full px-4 py-1.5 text-[12.5px] tracking-[0.08em] transition-colors ${
                     active ? "text-fg" : "text-fg-muted hover:text-fg"
                   }`}
                 >
-                  <span className="font-medium">{item.label}</span>
-                  {item.id === "projects" ? (
-                    <span className="tabular-mono text-[9.5px] text-accent/85">
-                      {paddedCount}
-                    </span>
-                  ) : null}
                   {active ? (
                     <motion.span
-                      layoutId="header-nav-underline"
+                      layoutId="desktop-nav-active"
                       transition={{
                         type: "spring",
                         stiffness: 380,
-                        damping: 34,
+                        damping: 32,
                       }}
-                      className="absolute inset-x-0 -bottom-0.5 h-[1.5px] bg-accent"
+                      className="absolute inset-0 -z-10 rounded-full border border-accent-border/60 bg-accent-soft"
                     />
+                  ) : null}
+                  <span className="font-medium">{item.label}</span>
+                  {item.id === "projects" ? (
+                    <span className="font-accent text-[11px] italic text-gold">
+                      {paddedCount}
+                    </span>
                   ) : null}
                 </Link>
               );
             })}
           </nav>
 
-          {/* Right Unified Hairline Control Strip */}
-          <div className="pointer-events-auto flex shrink-0 items-center gap-3 text-xs sm:gap-4">
-            {/* Night / Dawn minimal toggle */}
-            <div
-              role="group"
-              aria-label="Atmosphere"
-              className="inline-flex items-center gap-2 text-[11px]"
+          {/* Right: Unified Tactile Controls */}
+          <div className="pointer-events-auto flex shrink-0 items-center gap-2 sm:gap-3">
+            {/* Tactile Atmosphere Pill Toggle */}
+            <button
+              type="button"
+              aria-label={dict.topbar.atmosphereAria}
+              aria-pressed={isDawn}
+              onClick={() => onAtmosphereToggle(isDawn ? "night" : "dawn")}
+              className="group inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-line bg-stage/40 px-2.5 py-1 text-[11px] text-fg-soft transition-all duration-300 hover:border-accent-border hover:text-fg sm:px-3"
             >
-              {(["night", "dawn"] as const).map((mode, idx) => {
-                const selected = atmosphere === mode;
-                return (
-                  <span key={mode} className="inline-flex items-center gap-2">
-                    {idx > 0 ? (
-                      <span className="text-line-strong">/</span>
-                    ) : null}
-                    <button
-                      type="button"
-                      onClick={() => onAtmosphereToggle(mode)}
-                      className={`inline-flex cursor-pointer items-center gap-1 whitespace-nowrap transition-colors ${
-                        selected
-                          ? "font-medium text-accent"
-                          : "text-fg-muted hover:text-fg"
-                      }`}
-                    >
-                      {mode === "night" ? (
-                        <Moon className="h-3 w-3" strokeWidth={1.7} />
-                      ) : (
-                        <Sun className="h-3 w-3" strokeWidth={1.7} />
-                      )}
-                      <span className="hidden sm:inline">
-                        {mode === "night"
-                          ? dict.topbar.nightLabel
-                          : dict.topbar.dawnLabel}
-                      </span>
-                    </button>
-                  </span>
-                );
-              })}
-            </div>
+              <span className="relative flex h-3.5 w-3.5 items-center justify-center text-accent transition-transform duration-300 group-hover:rotate-12">
+                {isDawn ? (
+                  <Sun className="h-3.5 w-3.5 text-gold" strokeWidth={1.8} />
+                ) : (
+                  <Moon className="h-3.5 w-3.5 text-accent" strokeWidth={1.8} />
+                )}
+              </span>
+              <span className="hidden whitespace-nowrap font-medium tracking-[0.06em] sm:inline">
+                {isDawn ? dict.topbar.dawnLabel : dict.topbar.nightLabel}
+              </span>
+            </button>
 
-            <span aria-hidden="true" className="h-3 w-px bg-line-strong" />
-
-            {/* Language toggle */}
+            {/* Locale Segmented Switch */}
             <div
               role="group"
               aria-label="Language"
-              className="tabular-mono inline-flex items-center gap-1.5 text-[11px]"
+              className="tabular-mono inline-flex items-center rounded-full border border-line bg-stage/40 p-0.5 text-[10.5px]"
             >
-              {(["zh", "en"] as const).map((code, idx) => {
+              {(["zh", "en"] as const).map((code) => {
                 const active = locale === code;
                 return (
-                  <span key={code} className="inline-flex items-center gap-1.5">
-                    {idx > 0 ? <span className="text-line-strong">/</span> : null}
-                    <button
-                      type="button"
-                      onClick={() => onLocaleSwitch(code)}
-                      className={`cursor-pointer transition-colors ${
-                        active
-                          ? "font-medium text-fg"
-                          : "text-fg-muted hover:text-fg"
-                      }`}
-                    >
-                      {code === "zh" ? "中" : "EN"}
-                    </button>
-                  </span>
+                  <button
+                    key={code}
+                    type="button"
+                    onClick={() => onLocaleSwitch(code)}
+                    className={`cursor-pointer rounded-full px-2 py-0.5 transition-colors ${
+                      active
+                        ? "bg-cta font-medium text-cta-fg"
+                        : "text-fg-muted hover:text-fg"
+                    }`}
+                  >
+                    {code === "zh" ? "中" : "EN"}
+                  </button>
                 );
               })}
             </div>
-
-            <span
-              aria-hidden="true"
-              className="hidden h-3 w-px bg-line-strong sm:inline-block"
-            />
 
             <a
               href={SITE.githubUrl}
               target="_blank"
               rel="noreferrer"
-              className="editorial-link group hidden items-center gap-1 text-xs text-fg-soft transition-colors hover:text-fg sm:inline-flex"
+              className="editorial-link group hidden items-center gap-1 pl-1 text-xs text-fg-soft transition-colors hover:text-fg md:inline-flex"
             >
               <span>{dict.topbar.github}</span>
-              <ArrowUpRight className="h-3.5 w-3.5 transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-accent" />
+              <ArrowUpRight className="h-3.5 w-3.5 text-gold transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
             </a>
           </div>
         </div>
       </header>
 
-      {/* Compact Floating Mobile Nav (< lg): Pure Page Routes */}
+      {/* Mobile Floating Dock (< lg) */}
       <nav
         aria-label="Mobile navigation"
-        data-hud-interactive
-        className={`sakura-pill fixed bottom-[calc(1rem+env(safe-area-inset-bottom))] left-1/2 z-40 inline-flex -translate-x-1/2 items-center gap-1 rounded-full px-2 py-1 transition-all duration-300 lg:hidden ${
+        data-no-breeze
+        className={`atelier-pill fixed bottom-[calc(0.95rem+env(safe-area-inset-bottom))] left-1/2 z-40 inline-flex -translate-x-1/2 items-center gap-1 rounded-full p-1.5 transition-all duration-300 lg:hidden ${
           mobileNavHidden
             ? "pointer-events-none translate-y-20 opacity-0"
             : "pointer-events-auto translate-y-0 opacity-100"
@@ -231,13 +196,18 @@ export function SiteHeader({
               key={item.id}
               href={href}
               aria-current={active ? "page" : undefined}
-              className={`shrink-0 whitespace-nowrap rounded-full px-3.5 py-1.5 text-xs transition-colors ${
-                active
-                  ? "bg-accent-soft font-medium text-fg"
-                  : "text-fg-muted hover:text-fg-soft"
+              className={`relative shrink-0 whitespace-nowrap rounded-full px-4 py-1.5 text-xs tracking-[0.06em] transition-colors ${
+                active ? "font-medium text-fg" : "text-fg-muted hover:text-fg"
               }`}
             >
-              {item.label}
+              {active ? (
+                <motion.span
+                  layoutId="mobile-nav-pill"
+                  transition={{ type: "spring", stiffness: 380, damping: 32 }}
+                  className="absolute inset-0 -z-10 rounded-full border border-accent-border/70 bg-accent-soft"
+                />
+              ) : null}
+              <span>{item.label}</span>
             </Link>
           );
         })}

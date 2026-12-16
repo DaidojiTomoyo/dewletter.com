@@ -5,7 +5,9 @@ export type SakuraAtmosphere = "night" | "dawn";
 
 export type WorkCategory = "interactive" | "web";
 
-export function isLocale(value: string): value is Locale {
+export type NavSectionId = "overview" | "projects" | "about";
+
+export function isLocale(value: string | undefined): value is Locale {
   return value === "zh" || value === "en";
 }
 
@@ -13,8 +15,6 @@ export function persistLocaleCookie(locale: Locale) {
   if (typeof document === "undefined") return;
   document.cookie = `dewletter-locale=${locale}; path=/; max-age=31536000; samesite=lax`;
 }
-
-export type NavSectionId = "overview" | "projects" | "about";
 
 export interface SiteDictionary {
   meta: {
@@ -27,14 +27,16 @@ export interface SiteDictionary {
     github: string;
     nightLabel: string;
     dawnLabel: string;
+    atmosphereAria: string;
   };
   nav: Array<{
     id: NavSectionId;
     label: string;
   }>;
-  overview: {
+  hero: {
     primaryCta: string;
     secondaryCta: string;
+    scrollCue: string;
   };
   projects: {
     title: string;
@@ -44,11 +46,15 @@ export interface SiteDictionary {
     backHome: string;
     moreOnGithub: string;
     filterAll: string;
+    viewIndex: string;
+    viewGallery: string;
     filters: Record<WorkCategory, string>;
     livePreview: string;
     exitLivePreview: string;
     visit: string;
     viewSource: string;
+    categoryLabel: string;
+    stackLabel: string;
     works: {
       christmas: {
         status: string;
@@ -64,6 +70,9 @@ export interface SiteDictionary {
   };
   about: {
     title: string;
+    stirBreeze: string;
+    copied: string;
+    copyDomain: string;
     backHome: string;
     exploreWorks: string;
     labels: {
@@ -78,6 +87,7 @@ export interface SiteDictionary {
   footer: {
     navTitle: string;
     linksTitle: string;
+    atmosphereTitle: string;
     christmasWork: string;
     sourceRepo: string;
     backToTop: string;
@@ -96,15 +106,17 @@ const DICTIONARIES: Record<Locale, SiteDictionary> = {
       github: "GitHub",
       nightLabel: "夜樱",
       dawnLabel: "晨樱",
+      atmosphereAria: "切换夜樱或晨樱",
     },
     nav: [
       { id: "overview", label: "首页" },
       { id: "projects", label: "项目" },
       { id: "about", label: "关于" },
     ],
-    overview: {
+    hero: {
       primaryCta: "浏览作品",
-      secondaryCta: "GitHub",
+      secondaryCta: "关于",
+      scrollCue: "SCROLL",
     },
     projects: {
       title: "精选作品",
@@ -112,8 +124,10 @@ const DICTIONARIES: Record<Locale, SiteDictionary> = {
       viewAllCta: "查看全部作品",
       archiveTitle: "全部作品",
       backHome: "首页",
-      moreOnGithub: "更多源码与实验见 GitHub",
+      moreOnGithub: "更多源码见 GitHub",
       filterAll: "全部",
+      viewIndex: "索引",
+      viewGallery: "画廊",
       filters: {
         interactive: "3D 交互",
         web: "网站 / 开源",
@@ -122,6 +136,8 @@ const DICTIONARIES: Record<Locale, SiteDictionary> = {
       exitLivePreview: "返回预览",
       visit: "访问",
       viewSource: "源码",
+      categoryLabel: "类别",
+      stackLabel: "技术栈",
       works: {
         christmas: {
           status: "LIVE",
@@ -137,8 +153,11 @@ const DICTIONARIES: Record<Locale, SiteDictionary> = {
     },
     about: {
       title: "关于",
+      stirBreeze: "拂樱",
+      copied: "已复制",
+      copyDomain: "复制",
       backHome: "首页",
-      exploreWorks: "查看全部作品",
+      exploreWorks: "全部作品",
       labels: {
         name: "名字",
         domain: "主域名",
@@ -151,6 +170,7 @@ const DICTIONARIES: Record<Locale, SiteDictionary> = {
     footer: {
       navTitle: "导航",
       linksTitle: "链接",
+      atmosphereTitle: "主题",
       christmasWork: "雪夜圣诞树",
       sourceRepo: "主站源码",
       backToTop: "顶部",
@@ -167,15 +187,17 @@ const DICTIONARIES: Record<Locale, SiteDictionary> = {
       github: "GitHub",
       nightLabel: "Night",
       dawnLabel: "Dawn",
+      atmosphereAria: "Toggle Night or Dawn",
     },
     nav: [
       { id: "overview", label: "Home" },
       { id: "projects", label: "Projects" },
       { id: "about", label: "About" },
     ],
-    overview: {
+    hero: {
       primaryCta: "Selected Works",
-      secondaryCta: "GitHub",
+      secondaryCta: "About",
+      scrollCue: "SCROLL",
     },
     projects: {
       title: "Selected Works",
@@ -183,8 +205,10 @@ const DICTIONARIES: Record<Locale, SiteDictionary> = {
       viewAllCta: "View All Works",
       archiveTitle: "All Projects",
       backHome: "Home",
-      moreOnGithub: "More experiments on GitHub",
+      moreOnGithub: "More on GitHub",
       filterAll: "All",
+      viewIndex: "Index",
+      viewGallery: "Gallery",
       filters: {
         interactive: "3D & Interactive",
         web: "Web & Open Source",
@@ -193,6 +217,8 @@ const DICTIONARIES: Record<Locale, SiteDictionary> = {
       exitLivePreview: "Back to Still",
       visit: "Visit",
       viewSource: "Source",
+      categoryLabel: "Category",
+      stackLabel: "Stack",
       works: {
         christmas: {
           status: "LIVE",
@@ -208,8 +234,11 @@ const DICTIONARIES: Record<Locale, SiteDictionary> = {
     },
     about: {
       title: "About",
+      stirBreeze: "Breeze",
+      copied: "Copied",
+      copyDomain: "Copy",
       backHome: "Home",
-      exploreWorks: "View All Works",
+      exploreWorks: "All Works",
       labels: {
         name: "Name",
         domain: "Domain",
@@ -222,6 +251,7 @@ const DICTIONARIES: Record<Locale, SiteDictionary> = {
     footer: {
       navTitle: "Navigation",
       linksTitle: "Links",
+      atmosphereTitle: "Mode",
       christmasWork: "Snowy Night Tree",
       sourceRepo: "Source",
       backToTop: "Top",

@@ -27,10 +27,10 @@ export function ProjectsSection({
   return (
     <section
       id="featured"
-      className="px-5 py-24 sm:px-9 sm:py-32 lg:px-14"
+      className="px-5 pt-14 pb-24 sm:px-9 sm:pt-20 sm:pb-32 lg:px-14"
     >
-      <div className="mx-auto max-w-[1220px]">
-        {/* Architectural Hairline Section Header */}
+      <div className="mx-auto max-w-[1240px]">
+        {/* Section Header */}
         <motion.div
           initial={{ opacity: 0, y: 16 }}
           whileInView={{ opacity: 1, y: 0 }}
@@ -40,101 +40,92 @@ export function ProjectsSection({
         >
           <div
             aria-hidden="true"
-            className="editorial-scrim pointer-events-none absolute -inset-x-10 -inset-y-6 -z-10"
+            className="editorial-calm-veil pointer-events-none absolute -inset-x-8 -inset-y-6 -z-10"
           />
-          <div className="flex items-baseline gap-4">
-            <h2 className="font-display sakura-title sakura-title-drop text-3xl font-medium tracking-[-0.015em] sm:text-4xl">
+          <div className="flex items-baseline gap-3.5">
+            <h2 className="font-display sakura-title text-3xl font-medium tracking-[-0.02em] sm:text-4xl lg:text-[44px]">
               {copy.title}
             </h2>
-            <span className="tabular-mono text-xs tracking-[0.18em] text-accent">
+            <span className="font-accent text-xl italic text-gold sm:text-2xl">
               ({paddedCount})
             </span>
           </div>
 
           <Link
             href={`/${locale}/projects`}
-            className="editorial-link kinetic-text-glow group inline-flex items-center gap-1.5 text-xs font-medium tracking-[0.08em] text-fg-soft transition-colors hover:text-fg"
+            className="atelier-pill group inline-flex shrink-0 items-center gap-2 rounded-full px-4 py-2 text-xs font-medium tracking-[0.06em] text-fg transition-colors hover:border-accent-border hover:text-accent"
           >
             <span>{copy.allWorks}</span>
             <ArrowRight className="h-3.5 w-3.5 text-accent transition-transform duration-300 group-hover:translate-x-1" />
           </Link>
         </motion.div>
 
-        {/* Widescreen 16:9 Cinema Featured Chapters Separated by Unhurried Sakura Breathing Space */}
-        <div className="mt-10 sm:mt-14">
+        {/* Alternating Featured Works */}
+        <div className="mt-10 space-y-8 sm:mt-12 sm:space-y-12">
           {featuredWorks.map((work, idx) => (
-            <div key={work.id}>
-              {idx > 0 ? (
-                <div
-                  aria-hidden="true"
-                  className="pointer-events-none h-[16vh] w-full sm:h-[24vh]"
-                />
-              ) : null}
-              <FeaturedCinemaChapter
-                dict={dict}
-                work={work}
-                index={idx}
-                total={featuredWorks.length}
-              />
-            </div>
+            <FeaturedCinemaChapter
+              key={work.id}
+              dict={dict}
+              work={work}
+              index={idx}
+              total={featuredWorks.length}
+            />
           ))}
         </div>
 
-        {/* Precision Calibrated Scale Ruler (Yehor Herasymenko '26 motif) */}
-        <div
-          aria-hidden="true"
-          className="tabular-mono mt-16 flex items-center justify-center gap-4 text-[10px] tracking-[0.2em] text-fg-muted sm:mt-24"
-        >
-          <span>01</span>
-          <div className="flex items-center gap-2.5">
-            {Array.from({ length: 11 }).map((_, idx) => (
-              <span
-                key={idx}
-                className={`block w-px ${
-                  idx === 0 || idx === 5 || idx === 10
-                    ? "h-3.5 bg-accent/80"
-                    : "h-2 bg-line-strong"
-                }`}
-              />
-            ))}
-          </div>
-          <span>{paddedCount}</span>
-        </div>
-
-        {/* MONUMENTAL FULL-WIDTH ARCHIVE PORTAL -> `/[lang]/projects` */}
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={REVEAL_VIEWPORT}
-          transition={{ duration: 0.75, ease: LUXURY_EASE }}
-          className="mt-10 sm:mt-14"
-        >
-          <Link
-            href={`/${locale}/projects`}
-            data-cursor-label="ARCHIVE →"
-            className="editorial-band-veil group relative flex flex-col items-start justify-between gap-6 border-y border-line px-4 py-10 transition-colors duration-500 hover:border-accent-border sm:flex-row sm:items-center sm:px-8 sm:py-14"
+        {/* Paired Minimal Route Portals */}
+        <div className="mt-12 grid grid-cols-1 gap-5 sm:mt-16 md:grid-cols-2 lg:gap-6">
+          <motion.div
+            initial={{ opacity: 0, y: 18 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={REVEAL_VIEWPORT}
+            transition={{ duration: 0.72, ease: LUXURY_EASE }}
           >
-            <span
-              aria-hidden="true"
-              className="pointer-events-none absolute inset-0 origin-center scale-y-0 bg-accent-soft transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-y-100"
-            />
+            <Link
+              href={`/${locale}/projects`}
+              data-cursor-label="ARCHIVE →"
+              className="atelier-surface-strong group relative flex h-full items-center justify-between gap-6 overflow-hidden rounded-[24px] p-7 transition-colors hover:border-accent-border sm:p-9"
+            >
+              <div className="flex items-baseline gap-3">
+                <span className="font-display sakura-title text-2xl font-medium tracking-[-0.02em] transition-transform duration-400 group-hover:translate-x-1.5 sm:text-3xl">
+                  {copy.viewAllCta}
+                </span>
+                <span className="font-accent text-lg italic text-gold">
+                  ({paddedCount})
+                </span>
+              </div>
 
-            <div className="relative z-10 flex items-baseline gap-4 sm:gap-6">
-              <span className="font-display sakura-title sakura-title-drop text-4xl font-medium tracking-[-0.02em] transition-transform duration-500 ease-out group-hover:translate-x-3 sm:text-6xl lg:text-[64px]">
-                {copy.viewAllCta}
-              </span>
-              <span className="tabular-mono text-sm tracking-[0.16em] text-accent sm:text-base">
-                ({paddedCount})
-              </span>
-            </div>
+              <MagneticButton strength={0.22} className="shrink-0">
+                <span className="flex h-11 w-11 items-center justify-center rounded-full border border-accent-border bg-accent-soft text-accent transition-all duration-300 group-hover:scale-105 group-hover:bg-cta group-hover:text-cta-fg">
+                  <ArrowRight className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-0.5" />
+                </span>
+              </MagneticButton>
+            </Link>
+          </motion.div>
 
-            <MagneticButton strength={0.25} className="relative z-10 shrink-0">
-              <span className="flex h-14 w-14 items-center justify-center rounded-full border border-accent-border bg-accent-soft text-accent transition-all duration-400 group-hover:scale-110 group-hover:bg-cta group-hover:text-cta-fg sm:h-16 sm:w-16">
-                <ArrowRight className="h-5 w-5 transition-transform duration-300 group-hover:translate-x-1" />
+          <motion.div
+            initial={{ opacity: 0, y: 18 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={REVEAL_VIEWPORT}
+            transition={{ duration: 0.72, delay: 0.08, ease: LUXURY_EASE }}
+          >
+            <Link
+              href={`/${locale}/about`}
+              data-cursor-label="ABOUT →"
+              className="atelier-surface-strong group relative flex h-full items-center justify-between gap-6 overflow-hidden rounded-[24px] p-7 transition-colors hover:border-gold-border sm:p-9"
+            >
+              <span className="font-display sakura-title text-2xl font-medium tracking-[-0.02em] transition-transform duration-400 group-hover:translate-x-1.5 sm:text-3xl">
+                {dict.about.title}
               </span>
-            </MagneticButton>
-          </Link>
-        </motion.div>
+
+              <MagneticButton strength={0.22} className="shrink-0">
+                <span className="flex h-11 w-11 items-center justify-center rounded-full border border-gold-border bg-gold-soft text-gold transition-all duration-300 group-hover:scale-105 group-hover:bg-cta group-hover:text-cta-fg">
+                  <ArrowRight className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-0.5" />
+                </span>
+              </MagneticButton>
+            </Link>
+          </motion.div>
+        </div>
       </div>
     </section>
   );

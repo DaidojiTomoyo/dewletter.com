@@ -10,14 +10,14 @@ interface CursorState {
 }
 
 /**
- * Custom Awwwards editorial magnetic cursor (desktop fine-pointer only).
- * Uses zero-rerender requestAnimationFrame spring/lerp physics on fixed
- * GPU-composited transforms, morphing seamlessly into a luminous circular lens
- * with contextual labels ("VISIT ↗", "PLAY", "ARCHIVE →") over interactive works.
+ * Refined museum-editorial cursor (desktop fine-pointer only).
+ * Always keeps a transparent hairline ring so typography underneath is NEVER
+ * obscured, while floating contextual captions cleanly offset down-right.
  */
 export function MagneticCursor() {
   const dotRef = useRef<HTMLDivElement>(null);
   const ringRef = useRef<HTMLDivElement>(null);
+  const badgeRef = useRef<HTMLDivElement>(null);
   const [enabled, setEnabled] = useState(false);
   const [state, setState] = useState<CursorState>({
     visible: false,
@@ -125,16 +125,19 @@ export function MagneticCursor() {
     }
 
     function tick() {
-      dotX += (targetX - dotX) * 0.42;
-      dotY += (targetY - dotY) * 0.42;
-      ringX += (targetX - ringX) * 0.14;
-      ringY += (targetY - ringY) * 0.14;
+      dotX += (targetX - dotX) * 0.48;
+      dotY += (targetY - dotY) * 0.48;
+      ringX += (targetX - ringX) * 0.16;
+      ringY += (targetY - ringY) * 0.16;
 
       if (dotRef.current) {
         dotRef.current.style.transform = `translate3d(${dotX}px, ${dotY}px, 0) translate3d(-50%, -50%, 0)`;
       }
       if (ringRef.current) {
         ringRef.current.style.transform = `translate3d(${ringX}px, ${ringY}px, 0) translate3d(-50%, -50%, 0)`;
+      }
+      if (badgeRef.current) {
+        badgeRef.current.style.transform = `translate3d(${ringX + 18}px, ${ringY + 18}px, 0)`;
       }
 
       rafId = window.requestAnimationFrame(tick);
@@ -167,22 +170,25 @@ export function MagneticCursor() {
         ref={dotRef}
         className="fixed top-0 left-0 will-change-transform"
         style={{
-          opacity: show && !hasLabel ? 1 : 0,
+          opacity: show ? 1 : 0,
           transition: "opacity 180ms ease",
         }}
       >
         <div
-          className="rounded-full bg-accent transition-transform duration-200"
+          className="rounded-full transition-transform duration-200"
           style={{
-            width: "6px",
-            height: "6px",
-            transform: state.hoveringInteractive ? "scale(0.5)" : "scale(1)",
-            boxShadow: "0 0 12px var(--accent)",
+            width: "5px",
+            height: "5px",
+            backgroundColor: state.hoveringInteractive
+              ? "var(--accent-gold)"
+              : "var(--accent)",
+            transform: state.hoveringInteractive ? "scale(0.8)" : "scale(1)",
+            boxShadow: "0 0 10px var(--accent)",
           }}
         />
       </div>
 
-      {/* Trailing Editorial Ring -> Morphs into Luminous Label Lens */}
+      {/* Transparent Hairline Orbit Ring (Never obscures underlying letters!) */}
       <div
         ref={ringRef}
         className="fixed top-0 left-0 will-change-transform"
@@ -192,40 +198,31 @@ export function MagneticCursor() {
         }}
       >
         <div
-          className="flex items-center justify-center rounded-full border backdrop-blur-md transition-all duration-300 ease-out"
+          className="rounded-full border transition-all duration-300 ease-out"
           style={{
-            width: hasLabel
-              ? "82px"
-              : state.hoveringInteractive
-                ? "44px"
-                : "32px",
-            height: hasLabel
-              ? "82px"
-              : state.hoveringInteractive
-                ? "44px"
-                : "32px",
-            borderColor: hasLabel
-              ? "var(--accent-border)"
-              : state.hoveringInteractive
-                ? "var(--accent)"
+            width: state.hoveringInteractive || hasLabel ? "36px" : "24px",
+            height: state.hoveringInteractive || hasLabel ? "36px" : "24px",
+            borderColor:
+              state.hoveringInteractive || hasLabel
+                ? "var(--accent-gold-border)"
                 : "var(--line-strong)",
-            backgroundColor: hasLabel
-              ? "var(--bg-panel-top)"
-              : state.hoveringInteractive
-                ? "var(--accent-soft)"
-                : "transparent",
-            boxShadow: hasLabel
-              ? "0 16px 40px -12px rgba(0, 0, 0, 0.55)"
-              : "none",
+            backgroundColor: "transparent",
           }}
-        >
-          <span
-            className="tabular-mono px-1 text-center text-[9.5px] font-medium tracking-[0.16em] text-fg uppercase transition-opacity duration-200"
-            style={{ opacity: hasLabel ? 1 : 0 }}
-          >
-            {state.label}
-          </span>
-        </div>
+        />
+      </div>
+
+      {/* Offset Museum Caption Badge for Artworks & Portals */}
+      <div
+        ref={badgeRef}
+        className="fixed top-0 left-0 will-change-transform"
+        style={{
+          opacity: show && hasLabel ? 1 : 0,
+          transition: "opacity 200ms ease",
+        }}
+      >
+        <span className="atelier-pill tabular-mono inline-block whitespace-nowrap rounded-full px-3 py-1 text-[9.5px] font-medium tracking-[0.16em] text-fg uppercase">
+          {state.label}
+        </span>
       </div>
     </div>
   );

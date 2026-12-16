@@ -1,326 +1,482 @@
 "use client";
 
-import { useRef, useState, type MouseEvent } from "react";
+import { useState } from "react";
 import Image from "next/image";
-import {
-  AnimatePresence,
-  motion,
-  useMotionValue,
-  useSpring,
-} from "motion/react";
-import { ArrowUpRight } from "lucide-react";
+import { AnimatePresence, motion } from "motion/react";
+import { ArrowUpRight, Play, X } from "lucide-react";
 import { MagneticButton } from "@/components/site/MagneticButton";
+import { LiquidShaderImage } from "@/components/site/projects/LiquidShaderImage";
 import type { SiteDictionary } from "@/lib/i18n";
 import type { WorkItem } from "@/lib/works";
+
+export type ArchiveViewMode = "index" | "gallery";
 
 interface KineticIndexShowcaseProps {
   dict: SiteDictionary;
   works: WorkItem[];
+  viewMode: ArchiveViewMode;
 }
 
-/**
- * True Awwwards SOTD Editorial Filmstrip Directory:
- * - Zero rounded card box: edge-feathered full-width hairline rows over sakura
- * - Center-outward silk curtain hover wipe + subtle sibling recession
- * - Spring-damped floating 3D lens displaying a seamless vertical cinema filmstrip
- *   that glides smoothly between works via translateY (classic Dennis Snellenberg / Locomotive signature)
- * - Clean elastic accordion preview curtains on mobile
- */
+const LUXURY_EASE = [0.16, 1, 0.3, 1] as const;
+
 export function KineticIndexShowcase({
   dict,
   works,
+  viewMode,
 }: KineticIndexShowcaseProps) {
   const copy = dict.projects;
-  const containerRef = useRef<HTMLDivElement>(null);
+  const [selectedId, setSelectedId] = useState<string>(works[0]?.id ?? "");
+  const [liveWorkId, setLiveWorkId] = useState<string | null>(null);
 
-  const [hoveredId, setHoveredId] = useState<string | null>(null);
-  const [lastActiveIndex, setLastActiveIndex] = useState(0);
-  const [mobileOpenId, setMobileOpenId] = useState<string | null>(
-    works[0]?.id ?? null
+  const activeIndex = Math.max(
+    0,
+    works.findIndex((w) => w.id === selectedId)
   );
+  const activeWork = works[activeIndex] ?? works[0];
 
-  const rawX = useMotionValue(0);
-  const rawY = useMotionValue(0);
-  const rawRotZ = useMotionValue(0);
-  const lastXRef = useRef<number | null>(null);
+  if (viewMode === "gallery") {
+    return (
+      <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
+        {works.map((work, idx) => {
+          const isWinter = work.theme === "winter";
+          const isLive =
+            liveWorkId === work.id && work.url && work.liveEmbeddable;
+          const primaryHref = work.url ?? work.repoUrl;
 
-  const springX = useSpring(rawX, { stiffness: 185, damping: 24, mass: 0.72 });
-  const springY = useSpring(rawY, { stiffness: 185, damping: 24, mass: 0.72 });
-  const springRotZ = useSpring(rawRotZ, { stiffness: 155, damping: 18 });
-
-  function handleContainerMove(e: MouseEvent<HTMLDivElement>) {
-    const el = containerRef.current;
-    if (!el) return;
-    const rect = el.getBoundingClientRect();
-    const x = e.clientX - rect.left;
-    const y = e.clientY - rect.top;
-
-    // Anchor floating filmstrip lens cleanly in the middle editorial channel
-    const minX = Math.max(rect.width * 0.52, 460);
-    const maxX = Math.max(minX, rect.width - 285);
-    const clampedX = Math.max(minX, Math.min(maxX, x + 125));
-    const clampedY = Math.max(120, Math.min(rect.height - 120, y - 6));
-    rawX.set(clampedX);
-    rawY.set(clampedY);
-
-    if (lastXRef.current !== null) {
-      const vx = e.clientX - lastXRef.current;
-      rawRotZ.set(Math.max(-6, Math.min(6, vx * 0.24)));
-    }
-    lastXRef.current = e.clientX;
-  }
-
-  function handleContainerLeave() {
-    setHoveredId(null);
-    lastXRef.current = null;
-    rawRotZ.set(0);
-  }
-
-  const activeIdx = works.findIndex((w) => w.id === hoveredId);
-  const reelIdx =
-    activeIdx >= 0 ? activeIdx : Math.min(lastActiveIndex, Math.max(0, works.length - 1));
-  const isLensOpen = activeIdx >= 0;
-
-  return (
-    <div
-      ref={containerRef}
-      onMouseMove={handleContainerMove}
-      onMouseLeave={handleContainerLeave}
-      className="relative"
-    >
-      {/* DESKTOP FLOATING VERTICAL CINEMA FILMSTRIP LENS */}
-      <motion.div
-        aria-hidden="true"
-        style={{
-          x: springX,
-          y: springY,
-          rotateZ: springRotZ,
-          translateX: "-50%",
-          translateY: "-50%",
-        }}
-        animate={{
-          opacity: isLensOpen ? 1 : 0,
-          scale: isLensOpen ? 1 : 0.82,
-        }}
-        transition={{ duration: 0.32, ease: [0.16, 1, 0.3, 1] }}
-        className="pointer-events-none absolute top-0 left-0 z-30 hidden w-[340px] overflow-hidden rounded-[6px] border border-accent-border/80 shadow-[0_36px_95px_-22px_rgba(0,0,0,0.88)] lg:block"
-      >
-        <div
-          className="relative aspect-[4/3] w-full overflow-hidden"
-          style={{ backgroundColor: "var(--bg-stage)" }}
-        >
-          {/* Seamless Vertical Filmstrip Gliding Between Works */}
-          <motion.div
-            animate={{ y: `${-reelIdx * 100}%` }}
-            transition={{ duration: 0.56, ease: [0.76, 0, 0.24, 1] }}
-            className="h-full w-full will-change-transform"
-          >
-            {works.map((work) => (
-              <div key={work.id} className="relative h-full w-full">
-                <Image
-                  src={work.previewImage}
-                  alt={work.title}
-                  fill
-                  unoptimized
-                  sizes="340px"
-                  className="object-cover object-top"
-                />
-                <div className="absolute inset-0 bg-gradient-to-t from-black/65 via-transparent to-white/10" />
-                <div className="tabular-mono absolute inset-x-3.5 bottom-3 flex items-center justify-between text-[10px] tracking-[0.16em] text-white/95">
-                  <span>NO.{work.index}</span>
-                  <span>{work.domain} ↗</span>
-                </div>
+          return (
+            <motion.article
+              key={work.id}
+              data-no-breeze
+              initial={{ opacity: 0, y: 18 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{
+                duration: 0.55,
+                delay: idx * 0.08,
+                ease: LUXURY_EASE,
+              }}
+              className="atelier-surface-strong flex flex-col overflow-hidden rounded-[24px] p-4 sm:p-5"
+            >
+              <div className="mb-3 flex items-center justify-between gap-2 px-1">
+                <span className="tabular-mono inline-flex items-center gap-2 text-[10px] tracking-[0.18em] text-fg-muted uppercase">
+                  <span
+                    className={`h-1.5 w-1.5 rounded-full ${
+                      isWinter ? "bg-gold" : "bg-accent"
+                    }`}
+                  />
+                  <span>{work.status}</span>
+                </span>
+                <span className="font-accent text-lg italic text-gold">
+                  {work.index}
+                </span>
               </div>
-            ))}
-          </motion.div>
-        </div>
-      </motion.div>
 
-      {/* UNBOXED ARCHITECTURAL HAIRLINE ROWS (Edge-feathered mist, zero rounded dark box!) */}
-      <div className="editorial-band-veil divide-y divide-line border-y border-line">
-        <AnimatePresence initial={false}>
-          {works.map((work, idx) => {
-            const isHovered = hoveredId === work.id;
-            const isDimmed = hoveredId !== null && hoveredId !== work.id;
-            const isMobileOpen = mobileOpenId === work.id;
-            const primaryHref = work.url ?? work.repoUrl;
-
-            return (
-              <motion.div
-                key={work.id}
-                layout
-                initial={{ opacity: 0, y: 12 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -8 }}
-                transition={{ duration: 0.3, ease: [0.16, 1, 0.3, 1] }}
-                onMouseEnter={() => {
-                  setHoveredId(work.id);
-                  setLastActiveIndex(idx);
+              <div
+                className="relative aspect-[16/10] w-full overflow-hidden rounded-[14px] border"
+                style={{
+                  borderColor: isWinter
+                    ? "var(--accent-gold-border)"
+                    : "var(--accent-border)",
+                  backgroundColor: "var(--bg-plate-matte)",
                 }}
-                className={`group relative px-3 transition-opacity duration-300 sm:px-6 ${
-                  isDimmed ? "lg:opacity-50" : "opacity-100"
-                }`}
               >
-                {/* Center-outward silk curtain wipe (enhances contrast crisply over bright blossoms) */}
-                <span
-                  aria-hidden="true"
-                  className={`pointer-events-none absolute inset-0 origin-center transition-transform duration-400 ease-[cubic-bezier(0.22,1,0.36,1)] ${
-                    isHovered ? "scale-y-100" : "scale-y-0"
-                  }`}
-                  style={{ backgroundColor: "var(--bg-panel-top)" }}
-                />
-
-                {/* Crisp left accent hairline bar */}
-                <span
-                  aria-hidden="true"
-                  className={`pointer-events-none absolute inset-y-4 left-0 w-[2px] bg-accent transition-transform duration-300 ${
-                    isHovered ? "scale-y-100" : "scale-y-0"
-                  }`}
-                />
-
-                <div className="relative z-10 flex flex-col gap-5 py-8 sm:py-10 lg:flex-row lg:items-center lg:justify-between lg:gap-8">
-                  {/* Left: Editorial Index + Meta + Rising Oversized Serif Title */}
-                  <div className="flex min-w-0 items-baseline gap-5 sm:gap-8">
-                    <span className="tabular-mono kinetic-text-glow shrink-0 text-xs tracking-[0.2em] text-accent">
-                      {work.index}
-                    </span>
-
-                    <div className="min-w-0">
-                      <div className="tabular-mono mb-2 flex items-center gap-2.5 text-[10px] tracking-[0.18em] text-fg-muted uppercase">
-                        <span className="text-accent">{work.status}</span>
-                        <span>/</span>
-                        <span>{work.year}</span>
-                        <span>/</span>
-                        <span>{copy.filters[work.category]}</span>
-                      </div>
-
-                      {primaryHref ? (
-                        <a
-                          href={primaryHref}
-                          target="_blank"
-                          rel="noreferrer"
-                          className="kinetic-text-glow font-display inline-flex items-baseline gap-3 text-3xl font-medium tracking-[-0.02em] text-fg transition-transform duration-400 ease-out group-hover:translate-x-3 group-hover:text-accent sm:text-5xl lg:text-[56px]"
-                        >
-                          <span>{work.title}</span>
-                        </a>
-                      ) : (
-                        <span className="kinetic-text-glow font-display inline-block text-3xl font-medium text-fg sm:text-5xl lg:text-[56px]">
-                          {work.title}
-                        </span>
-                      )}
-
-                      <p className="kinetic-text-glow mt-2.5 max-w-[390px] text-xs text-fg-soft sm:text-sm">
-                        {work.desc}
-                      </p>
-                    </div>
+                {isLive && work.url ? (
+                  <div
+                    data-cursor="hide"
+                    className="relative h-full w-full bg-[#060811]"
+                  >
+                    <iframe
+                      src={work.url}
+                      title={work.title}
+                      className="h-full w-full border-0"
+                      allow="autoplay"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setLiveWorkId(null)}
+                      className="absolute top-3 right-3 z-20 inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-white/25 bg-black/75 px-3 py-1.5 text-[11px] font-medium text-white backdrop-blur-md hover:border-amber-200 hover:text-amber-200"
+                    >
+                      <X className="h-3.5 w-3.5" />
+                      <span>{copy.exitLivePreview}</span>
+                    </button>
                   </div>
-
-                  {/* Right: Hairline Tech Spec + Tactile Magnetic Links + Mobile Accordion */}
-                  <div className="flex flex-wrap items-center justify-between gap-5 pl-9 sm:pl-14 lg:flex-col lg:items-end lg:gap-3 lg:pl-0">
-                    {/* Raw slash-separated stack (Zero Pill Soup!) */}
-                    <div className="tabular-mono flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[10.5px] tracking-[0.14em] text-fg-muted">
-                      {work.stack.map((tech, i) => (
-                        <span
-                          key={tech}
-                          className="inline-flex items-center gap-2.5"
-                        >
-                          {i > 0 ? (
-                            <span className="text-accent/45">/</span>
-                          ) : null}
-                          <span>{tech}</span>
-                        </span>
-                      ))}
-                    </div>
-
-                    <div className="flex items-center gap-5">
+                ) : (
+                  <div
+                    data-cursor-label={work.url ? "VISIT ↗" : "SOURCE ↗"}
+                    className="relative h-full w-full"
+                  >
+                    {primaryHref ? (
+                      <a
+                        href={primaryHref}
+                        target="_blank"
+                        rel="noreferrer"
+                        aria-label={work.title}
+                        className="block h-full w-full"
+                      >
+                        <LiquidShaderImage
+                          src={work.previewImage}
+                          alt={work.title}
+                          tint={work.theme}
+                          sizes="(min-width: 768px) 580px, 94vw"
+                        />
+                      </a>
+                    ) : (
+                      <LiquidShaderImage
+                        src={work.previewImage}
+                        alt={work.title}
+                        tint={work.theme}
+                        sizes="(min-width: 768px) 580px, 94vw"
+                      />
+                    )}
+                    {work.liveEmbeddable && work.url ? (
                       <button
                         type="button"
-                        aria-expanded={isMobileOpen}
-                        onClick={() =>
-                          setMobileOpenId(isMobileOpen ? null : work.id)
-                        }
-                        className="tabular-mono cursor-pointer border border-line px-2.5 py-1 text-[11px] text-fg-soft transition-colors hover:border-accent-border hover:text-accent lg:hidden"
+                        onClick={() => setLiveWorkId(work.id)}
+                        className="absolute right-3 bottom-3 z-10 inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-white/25 bg-black/70 px-3 py-1.5 text-[11px] font-medium text-white backdrop-blur-md transition-colors hover:border-amber-200 hover:text-amber-200"
                       >
-                        {isMobileOpen ? "−" : "+"}
+                        <Play className="h-3 w-3 fill-current" />
+                        <span>{copy.livePreview}</span>
                       </button>
+                    ) : null}
+                  </div>
+                )}
+              </div>
 
-                      {work.repoUrl ? (
-                        <MagneticButton strength={0.18}>
+              <div className="mt-5 flex flex-1 flex-col justify-between gap-5 px-1">
+                <div>
+                  <div className="flex items-center justify-between gap-3">
+                    <h2 className="font-display text-2xl font-medium text-fg sm:text-3xl">
+                      {work.title}
+                    </h2>
+                    <span className="tabular-mono text-[10px] tracking-[0.16em] text-fg-muted">
+                      {work.year}
+                    </span>
+                  </div>
+                  <p className="mt-2.5 text-xs leading-relaxed text-fg-soft sm:text-sm">
+                    {work.desc}
+                  </p>
+                </div>
+
+                <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line pt-4">
+                  <span className="tabular-mono text-[10.5px] tracking-[0.12em] text-fg-muted">
+                    {work.stack.join(" · ")}
+                  </span>
+
+                  <div className="flex items-center gap-3">
+                    {work.repoUrl ? (
+                      <a
+                        href={work.repoUrl}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="editorial-link inline-flex items-center gap-1 text-xs font-medium text-fg-soft transition-colors hover:text-fg"
+                      >
+                        <span>{copy.viewSource}</span>
+                        <ArrowUpRight className="h-3.5 w-3.5 text-accent" />
+                      </a>
+                    ) : null}
+                    {work.url ? (
+                      <a
+                        href={work.url}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="inline-flex items-center gap-1.5 rounded-full bg-cta px-4 py-1.5 text-xs font-medium text-cta-fg transition-colors hover:bg-cta-hover"
+                      >
+                        <span>{copy.visit}</span>
+                        <ArrowUpRight className="h-3.5 w-3.5" />
+                      </a>
+                    ) : null}
+                  </div>
+                </div>
+              </div>
+            </motion.article>
+          );
+        })}
+      </div>
+    );
+  }
+
+  return (
+    <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-12 lg:gap-8">
+      {/* LEFT (7 cols): Interactive Ledger */}
+      <div
+        data-no-breeze
+        className="atelier-surface-strong overflow-hidden rounded-[24px] lg:col-span-7"
+      >
+        <div className="divide-y divide-line">
+          <AnimatePresence initial={false}>
+            {works.map((work) => {
+              const isSelected = activeWork?.id === work.id;
+              const isWinter = work.theme === "winter";
+              const primaryHref = work.url ?? work.repoUrl;
+
+              return (
+                <motion.div
+                  key={work.id}
+                  layout
+                  initial={{ opacity: 0, y: 10 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -8 }}
+                  transition={{ duration: 0.3, ease: LUXURY_EASE }}
+                  onMouseEnter={() => {
+                    setSelectedId(work.id);
+                    if (liveWorkId && liveWorkId !== work.id) {
+                      setLiveWorkId(null);
+                    }
+                  }}
+                  onFocus={() => setSelectedId(work.id)}
+                  className="group relative px-5 py-6 transition-colors duration-300 sm:px-7 sm:py-7"
+                  style={{
+                    backgroundColor: isSelected
+                      ? "var(--bg-surface-hover)"
+                      : "transparent",
+                  }}
+                >
+                  <span
+                    aria-hidden="true"
+                    className={`pointer-events-none absolute inset-y-5 left-0 w-[2.5px] rounded-r-full transition-transform duration-300 ${
+                      isWinter ? "bg-gold" : "bg-accent"
+                    } ${isSelected ? "scale-y-100" : "scale-y-0"}`}
+                  />
+
+                  <div className="flex flex-col gap-4">
+                    <div className="relative aspect-[16/10] w-full overflow-hidden rounded-[12px] border border-line lg:hidden">
+                      <Image
+                        src={work.previewImage}
+                        alt={work.title}
+                        fill
+                        unoptimized
+                        sizes="92vw"
+                        className="object-cover object-top"
+                      />
+                    </div>
+
+                    <div className="flex items-start justify-between gap-4">
+                      <div className="flex items-baseline gap-4">
+                        <span className="font-accent shrink-0 text-2xl leading-none italic text-gold sm:text-3xl">
+                          {work.index}
+                        </span>
+                        <div>
+                          <div className="tabular-mono flex flex-wrap items-center gap-2 text-[10px] tracking-[0.18em] text-fg-muted uppercase">
+                            <span
+                              className={
+                                isWinter ? "text-gold" : "text-accent"
+                              }
+                            >
+                              {work.status}
+                            </span>
+                            <span>/</span>
+                            <span>{copy.filters[work.category]}</span>
+                            <span>/</span>
+                            <span>{work.year}</span>
+                          </div>
+
+                          {primaryHref ? (
+                            <a
+                              href={primaryHref}
+                              target="_blank"
+                              rel="noreferrer"
+                              className="font-display mt-1.5 inline-block text-2xl font-medium tracking-[-0.015em] text-fg transition-all duration-300 group-hover:translate-x-1 group-hover:text-accent sm:text-3xl"
+                            >
+                              {work.title}
+                            </a>
+                          ) : (
+                            <span className="font-display mt-1.5 inline-block text-2xl font-medium text-fg sm:text-3xl">
+                              {work.title}
+                            </span>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+
+                    <p className="text-xs leading-relaxed text-fg-soft sm:pl-10 sm:text-sm">
+                      {work.desc}
+                    </p>
+
+                    <div className="flex flex-wrap items-center justify-between gap-4 pt-1 sm:pl-10">
+                      <div className="tabular-mono text-[10.5px] tracking-[0.12em] text-fg-muted">
+                        {work.stack.join(" · ")}
+                      </div>
+
+                      <div className="flex flex-wrap items-center gap-3">
+                        {work.liveEmbeddable && work.url ? (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setSelectedId(work.id);
+                              setLiveWorkId(
+                                liveWorkId === work.id ? null : work.id
+                              );
+                            }}
+                            className="atelier-pill hidden cursor-pointer items-center gap-1.5 rounded-full px-3.5 py-1.5 text-[11px] font-medium text-fg transition-colors hover:border-gold-border hover:text-gold lg:inline-flex"
+                          >
+                            {liveWorkId === work.id ? (
+                              <>
+                                <X className="h-3 w-3" />
+                                <span>{copy.exitLivePreview}</span>
+                              </>
+                            ) : (
+                              <>
+                                <Play className="h-3 w-3 fill-current text-gold" />
+                                <span>{copy.livePreview}</span>
+                              </>
+                            )}
+                          </button>
+                        ) : null}
+
+                        {work.repoUrl ? (
                           <a
                             href={work.repoUrl}
                             target="_blank"
                             rel="noreferrer"
-                            className={`editorial-link group/src inline-flex items-center gap-1 text-xs font-medium tracking-[0.06em] transition-colors ${
-                              work.url
-                                ? "text-fg-soft hover:text-fg"
-                                : "text-fg hover:text-accent"
-                            }`}
+                            className="editorial-link inline-flex items-center gap-1 text-xs font-medium text-fg-soft transition-colors hover:text-fg"
                           >
                             <span>{copy.viewSource}</span>
-                            <ArrowUpRight className="h-3.5 w-3.5 text-accent transition-transform group-hover/src:translate-x-0.5 group-hover/src:-translate-y-0.5" />
+                            <ArrowUpRight className="h-3.5 w-3.5 text-accent" />
                           </a>
-                        </MagneticButton>
-                      ) : null}
+                        ) : null}
 
-                      {work.url ? (
-                        <MagneticButton strength={0.22}>
-                          <a
-                            href={work.url}
-                            target="_blank"
-                            rel="noreferrer"
-                            className="group/vis inline-flex items-center gap-2 text-xs font-medium tracking-[0.06em] text-fg transition-colors hover:text-accent"
-                          >
-                            <span className="editorial-link">{copy.visit}</span>
-                            <span className="flex h-8 w-8 items-center justify-center rounded-full bg-cta text-cta-fg transition-transform duration-300 group-hover/vis:scale-105 group-hover/vis:bg-cta-hover">
-                              <ArrowUpRight className="h-3.5 w-3.5 transition-transform group-hover/vis:translate-x-0.5 group-hover/vis:-translate-y-0.5" />
-                            </span>
-                          </a>
-                        </MagneticButton>
-                      ) : null}
+                        {work.url ? (
+                          <MagneticButton strength={0.18}>
+                            <a
+                              href={work.url}
+                              target="_blank"
+                              rel="noreferrer"
+                              className="inline-flex items-center gap-1.5 rounded-full bg-cta px-4 py-1.5 text-xs font-medium text-cta-fg transition-colors hover:bg-cta-hover"
+                            >
+                              <span>{copy.visit}</span>
+                              <ArrowUpRight className="h-3.5 w-3.5" />
+                            </a>
+                          </MagneticButton>
+                        ) : null}
+                      </div>
                     </div>
                   </div>
-                </div>
-
-                {/* MOBILE-ONLY ELASTIC ACCORDION PREVIEW CURTAIN */}
-                <AnimatePresence initial={false}>
-                  {isMobileOpen ? (
-                    <motion.div
-                      initial={{ height: 0, opacity: 0 }}
-                      animate={{ height: "auto", opacity: 1 }}
-                      exit={{ height: 0, opacity: 0 }}
-                      transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
-                      className="overflow-hidden lg:hidden"
-                    >
-                      <div className="pb-7">
-                        <a
-                          href={primaryHref}
-                          target="_blank"
-                          rel="noreferrer"
-                          className="relative block aspect-[4/3] w-full overflow-hidden rounded-[6px] border border-accent-border/60 shadow-2xl"
-                        >
-                          <Image
-                            src={work.previewImage}
-                            alt={work.title}
-                            fill
-                            unoptimized
-                            sizes="94vw"
-                            className="object-cover object-top"
-                          />
-                          <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent" />
-                          <span className="tabular-mono absolute right-3.5 bottom-3 inline-flex items-center gap-1 text-[10px] tracking-[0.14em] text-white/95">
-                            <span>{work.domain}</span>
-                            <ArrowUpRight className="h-3 w-3" />
-                          </span>
-                        </a>
-                      </div>
-                    </motion.div>
-                  ) : null}
-                </AnimatePresence>
-              </motion.div>
-            );
-          })}
-        </AnimatePresence>
+                </motion.div>
+              );
+            })}
+          </AnimatePresence>
+        </div>
       </div>
+
+      {/* RIGHT (5 cols, Desktop Sticky): Pinned Preview Stage */}
+      {activeWork ? (
+        <aside
+          data-no-breeze
+          className="atelier-surface-strong sticky top-28 hidden flex-col overflow-hidden rounded-[24px] p-4 lg:col-span-5 lg:flex"
+        >
+          <div className="mb-3 flex items-center justify-between gap-2 px-1">
+            <span className="tabular-mono inline-flex items-center gap-2 text-[10px] tracking-[0.18em] text-fg-muted">
+              <span
+                className={`h-1.5 w-1.5 rounded-full ${
+                  activeWork.theme === "winter" ? "bg-gold" : "bg-accent"
+                }`}
+              />
+              <span>NO.{activeWork.index}</span>
+            </span>
+            <span className="tabular-mono truncate text-[10px] tracking-[0.12em] text-fg-muted">
+              {activeWork.domain}
+            </span>
+          </div>
+
+          <div
+            className="relative aspect-[4/3] w-full overflow-hidden rounded-[14px] border"
+            style={{
+              borderColor:
+                activeWork.theme === "winter"
+                  ? "var(--accent-gold-border)"
+                  : "var(--accent-border)",
+              backgroundColor: "var(--bg-plate-matte)",
+            }}
+          >
+            {liveWorkId === activeWork.id &&
+            activeWork.url &&
+            activeWork.liveEmbeddable ? (
+              <div
+                data-cursor="hide"
+                className="relative h-full w-full bg-[#060811]"
+              >
+                <iframe
+                  src={activeWork.url}
+                  title={activeWork.title}
+                  className="h-full w-full border-0"
+                  allow="autoplay"
+                />
+                <button
+                  type="button"
+                  onClick={() => setLiveWorkId(null)}
+                  className="absolute top-3 right-3 z-20 inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-white/25 bg-black/75 px-3 py-1 text-[11px] font-medium text-white backdrop-blur-md hover:border-amber-200 hover:text-amber-200"
+                >
+                  <X className="h-3 w-3" />
+                  <span>{copy.exitLivePreview}</span>
+                </button>
+              </div>
+            ) : (
+              <motion.div
+                animate={{ y: `${-activeIndex * 100}%` }}
+                transition={{ duration: 0.56, ease: [0.76, 0, 0.24, 1] }}
+                className="h-full w-full will-change-transform"
+              >
+                {works.map((work) => (
+                  <div key={work.id} className="relative h-full w-full">
+                    <Image
+                      src={work.previewImage}
+                      alt={work.title}
+                      fill
+                      unoptimized
+                      sizes="480px"
+                      className="object-cover object-top"
+                    />
+                  </div>
+                ))}
+              </motion.div>
+            )}
+          </div>
+
+          <div className="mt-4 flex items-center justify-between gap-3 px-1">
+            <div className="min-w-0">
+              <div className="truncate font-display text-lg font-medium text-fg">
+                {activeWork.title}
+              </div>
+              <div className="tabular-mono truncate text-[10.5px] text-fg-muted">
+                {activeWork.domain}
+              </div>
+            </div>
+
+            {activeWork.liveEmbeddable && activeWork.url ? (
+              <button
+                type="button"
+                onClick={() =>
+                  setLiveWorkId(
+                    liveWorkId === activeWork.id ? null : activeWork.id
+                  )
+                }
+                className="atelier-pill inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-full px-3.5 py-2 text-[11px] font-medium text-fg transition-colors hover:border-gold-border hover:text-gold"
+              >
+                {liveWorkId === activeWork.id ? (
+                  <>
+                    <X className="h-3 w-3" />
+                    <span>{copy.exitLivePreview}</span>
+                  </>
+                ) : (
+                  <>
+                    <Play className="h-3 w-3 fill-current text-gold" />
+                    <span>{copy.livePreview}</span>
+                  </>
+                )}
+              </button>
+            ) : activeWork.repoUrl ? (
+              <a
+                href={activeWork.repoUrl}
+                target="_blank"
+                rel="noreferrer"
+                className="atelier-pill inline-flex shrink-0 items-center gap-1.5 rounded-full px-3.5 py-2 text-[11px] font-medium text-fg transition-colors hover:border-accent-border hover:text-accent"
+              >
+                <span>{copy.viewSource}</span>
+                <ArrowUpRight className="h-3 w-3" />
+              </a>
+            ) : null}
+          </div>
+        </aside>
+      ) : null}
     </div>
   );
 }

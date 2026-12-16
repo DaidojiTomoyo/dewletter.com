@@ -2,14 +2,11 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { SakuraStage3D } from "@/components/scene/SakuraStage3D";
-import { SakuraForegroundPetals } from "@/components/scene/SakuraForegroundPetals";
 import { OverviewPanel } from "@/components/scene/ChapterPanels";
-import { MarqueeBand } from "@/components/site/MarqueeBand";
 import { SiteHeader } from "@/components/site/SiteHeader";
 import { ProjectsSection } from "@/components/site/WebsiteSections";
 import { SiteFooter } from "@/components/site/SiteFooter";
-import { useAtmosphere } from "@/components/site/useAtmosphere";
+import { useSiteExperience } from "@/components/site/SiteExperienceContext";
 import { useSmoothScroll } from "@/components/site/SmoothScrollProvider";
 import {
   persistLocaleCookie,
@@ -26,16 +23,16 @@ interface HomeScroll3DProps {
 export function HomeScroll3D({ locale, dict }: HomeScroll3DProps) {
   const router = useRouter();
   const { scrollTo } = useSmoothScroll();
-  const { atmosphere, handleAtmosphereToggle } = useAtmosphere();
+  const { atmosphere, setAtmosphere } = useSiteExperience();
+
   const [isScrolled, setIsScrolled] = useState(false);
   const [mobileNavHidden, setMobileNavHidden] = useState(false);
 
-  const progressRef = useRef<number>(0);
   const progressBarRef = useRef<HTMLDivElement>(null);
   const worksCount = useMemo(() => getAllWorks(dict).length, [dict]);
 
   const scrollToFeatured = useCallback(() => {
-    scrollTo("#featured", { offset: -24 });
+    scrollTo("#featured", { offset: -20 });
   }, [scrollTo]);
 
   const handleLocaleSwitch = useCallback(
@@ -47,7 +44,6 @@ export function HomeScroll3D({ locale, dict }: HomeScroll3DProps) {
     [locale, router]
   );
 
-  // Full-Page Scroll drives the Immersive 3D Sakura Tree (0 -> 1) & Header Shield
   useEffect(() => {
     let lastScrollY = window.scrollY;
     let idleTimer: number | null = null;
@@ -60,13 +56,12 @@ export function HomeScroll3D({ locale, dict }: HomeScroll3DProps) {
         document.documentElement.scrollHeight - vh
       );
       const docRatio = Math.max(0, Math.min(1, currentY / maxScroll));
-      progressRef.current = docRatio;
 
       if (progressBarRef.current) {
         progressBarRef.current.style.transform = `scaleX(${docRatio})`;
       }
 
-      const scrolledNow = currentY > 8;
+      const scrolledNow = currentY > 24;
       setIsScrolled((prev) => (prev === scrolledNow ? prev : scrolledNow));
 
       if (idleTimer !== null) {
@@ -96,39 +91,20 @@ export function HomeScroll3D({ locale, dict }: HomeScroll3DProps) {
   }, []);
 
   return (
-    <div className="relative w-full bg-stage text-fg transition-colors duration-500">
-      {/* Ultra-Fine Global Scroll Progress Hairline */}
+    <div className="relative w-full">
+      {/* Ultra-Fine Sakura-Gold Scroll Progress Hairline */}
       <div
         aria-hidden="true"
         className="pointer-events-none fixed inset-x-0 top-0 z-50 h-[2px] bg-line/40"
       >
         <div
           ref={progressBarRef}
-          className="h-full origin-left bg-accent"
+          className="h-full origin-left bg-gradient-to-r from-accent via-accent-strong to-gold"
           style={{ transform: "scaleX(0)" }}
         />
       </div>
 
-      {/* FULL-PAGE IMMERSIVE 3D GROWING SAKURA TREE */}
-      <SakuraStage3D progressRef={progressRef} atmosphere={atmosphere} />
-
-      {/* FOREGROUND DEPTH SILK PETALS */}
-      <SakuraForegroundPetals
-        progressRef={progressRef}
-        atmosphere={atmosphere}
-      />
-
-      {/* Subtle Atmospheric Vignette & Silk Grain */}
-      <div
-        aria-hidden="true"
-        className="sakura-vignette pointer-events-none fixed inset-0 z-10"
-      />
-      <div
-        aria-hidden="true"
-        className="silk-grain pointer-events-none fixed inset-0 z-10"
-      />
-
-      {/* ARCHITECTURAL SITE HEADER (Pure Route Navigation: Home stays active on `/`) */}
+      {/* Floating Header */}
       <SiteHeader
         locale={locale}
         dict={dict}
@@ -137,71 +113,68 @@ export function HomeScroll3D({ locale, dict }: HomeScroll3DProps) {
         worksCount={worksCount}
         isScrolled={isScrolled}
         mobileNavHidden={mobileNavHidden}
-        onAtmosphereToggle={handleAtmosphereToggle}
+        onAtmosphereToggle={setAtmosphere}
         onLocaleSwitch={handleLocaleSwitch}
       />
 
-      {/* FOREGROUND PAGE CONTENT OVER IMMERSIVE GROWING 3D SAKURA TREE */}
-      <div className="relative z-20">
-        {/* HERO */}
-        <section
-          id="overview"
-          className="relative flex min-h-dvh items-end px-5 pt-24 pb-[calc(6.5rem+env(safe-area-inset-bottom))] sm:px-9 md:items-center md:py-24 lg:px-14"
-        >
-          <div className="mx-auto flex w-full max-w-[1340px] md:justify-end">
-            <div className="flex w-full justify-center md:w-[50%]">
+      {/* HERO */}
+      <section
+        id="overview"
+        className="relative flex min-h-dvh items-end md:items-center"
+      >
+        {/* Mobile Seamless Rising Mist Veil */}
+        <div
+          aria-hidden="true"
+          className="hero-mobile-mist pointer-events-none absolute inset-x-0 bottom-0 h-[56%] md:hidden"
+        />
+
+        <div className="relative z-10 mx-auto w-full max-w-[1340px] px-5 pt-28 pb-[calc(6.2rem+env(safe-area-inset-bottom))] sm:px-9 md:py-28 lg:px-14">
+          <div className="flex w-full md:justify-end">
+            <div className="flex w-full justify-center md:w-[50%] md:justify-start">
               <OverviewPanel
+                locale={locale}
                 dict={dict}
                 onExploreProjects={scrollToFeatured}
               />
             </div>
           </div>
+        </div>
 
-          {/* Delicate Animated Vertical Silk Scroll Cue */}
-          <div
-            aria-hidden="true"
-            className={`pointer-events-none absolute right-14 bottom-10 hidden items-center gap-3 transition-opacity duration-500 md:flex ${
-              isScrolled ? "opacity-0" : "opacity-80"
-            }`}
-          >
-            <span className="tabular-mono text-[9.5px] tracking-[0.28em] text-fg-muted uppercase">
-              SCROLL
-            </span>
-            <span className="relative block h-12 w-px overflow-hidden bg-line-strong">
-              <span className="scroll-silk-bar absolute inset-x-0 top-0 h-5 bg-accent" />
-            </span>
-          </div>
-        </section>
-
-        {/* BREATHING WINDOW 1: Early-Spring -> Blossoming Boughs Unfold Unobstructed */}
+        {/* Bottom Scroll Silk Thread Cue */}
         <div
           aria-hidden="true"
-          className="pointer-events-none h-[46vh] w-full sm:h-[56vh]"
-        />
+          className={`pointer-events-none absolute right-14 bottom-9 hidden items-center gap-3.5 transition-opacity duration-500 md:flex ${
+            isScrolled ? "opacity-0" : "opacity-80"
+          }`}
+        >
+          <span className="tabular-mono text-[9.5px] tracking-[0.26em] text-fg-muted uppercase">
+            {dict.hero.scrollCue}
+          </span>
+          <span className="relative block h-11 w-px overflow-hidden bg-line-strong">
+            <span className="scroll-silk-bar absolute inset-x-0 top-0 h-5 bg-gradient-to-b from-accent to-gold" />
+          </span>
+        </div>
+      </section>
 
-        {/* VELOCITY-REACTIVE KINETIC MARQUEE */}
-        <MarqueeBand />
+      {/* Sakura Bloom Transition Space */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none h-[12vh] w-full sm:h-[18vh]"
+      />
 
-        {/* WIDESCREEN 16:9 FEATURED CINEMA CHAPTERS + ARCHIVE PORTAL */}
-        <main>
-          <ProjectsSection locale={locale} dict={dict} />
+      {/* SELECTED WORKS + PORTALS */}
+      <main>
+        <ProjectsSection locale={locale} dict={dict} />
+      </main>
 
-          {/* CLOSING SAKURA BREATHING WINDOW */}
-          <div
-            aria-hidden="true"
-            className="pointer-events-none h-[16vh] w-full sm:h-[22vh]"
-          />
-        </main>
-
-        {/* FULL-WIDTH OFFICIAL FOOTER */}
-        <SiteFooter
-          locale={locale}
-          dict={dict}
-          atmosphere={atmosphere}
-          onAtmosphereToggle={handleAtmosphereToggle}
-          onLocaleSwitch={handleLocaleSwitch}
-        />
-      </div>
+      {/* FOOTER */}
+      <SiteFooter
+        locale={locale}
+        dict={dict}
+        atmosphere={atmosphere}
+        onAtmosphereToggle={setAtmosphere}
+        onLocaleSwitch={handleLocaleSwitch}
+      />
     </div>
   );
 }

@@ -1,104 +1,122 @@
 @import "tailwindcss";
 
-/* ================================================================
-   Daidoji Tomoyo (dewletter.com) — Dual Sakura Gallery Atmospheres
-   Default: Velvet Night Sakura (月下夜樱)
-   Toggle:  Ivory Dawn Sakura (晨雾白樱 · [data-atmosphere="dawn"])
-   ================================================================ */
+/* ============================================================================
+   Daidoji Tomoyo (dewletter.com) — Neo-Kyoto Editorial Atelier Design System
+   Default: 夜樱 · Moonlit Sumi Velvet
+   Toggle:  晨樱 · Echizen Washi Morning Mist ([data-atmosphere="dawn"])
+   ============================================================================ */
 
 :root {
   color-scheme: dark;
 
-  /* Velvet Night Sakura — Deep Twilight Indigo (Warm, Poetic, Never Industrial) */
-  --bg-stage: #0b0d15;
-  --bg-veil: rgba(11, 13, 21, 0.98);
-  --bg-veil-mid: rgba(11, 13, 21, 0.78);
-  --bg-panel-top: rgba(13, 15, 25, 0.84);
-  --bg-panel-bottom: rgba(9, 11, 19, 0.9);
-  --bg-panel-inner: rgba(9, 11, 19, 0.66);
-  --bg-kinetic-band: rgba(11, 13, 21, 0.58);
-  --bg-editorial-scrim: rgba(11, 13, 21, 0.72);
-  --bg-editorial-scrim-mid: rgba(11, 13, 21, 0.42);
-  --bg-pill: rgba(16, 18, 30, 0.84);
+  /* Surfaces — Moonlit Sumi Indigo with Warm Plum Depth */
+  --bg-stage: #07080e;
+  --bg-stage-deep: #05060b;
+  --bg-surface: rgba(13, 12, 21, 0.78);
+  --bg-surface-strong: rgba(13, 12, 21, 0.92);
+  --bg-surface-hover: rgba(24, 20, 35, 0.88);
+  --bg-header-glass: rgba(9, 10, 18, 0.76);
+  --bg-plate-matte: #0d0c15;
+  --bg-pill: rgba(16, 15, 26, 0.86);
 
-  --fg-primary: #f7f3f5;
-  --fg-secondary: #dcd3db;
-  --fg-muted: #bfb5c2;
+  /* Typography — Moonlight Porcelain & Soft Ink */
+  --fg-primary: #f7f1ee;
+  --fg-secondary: #d4cad1;
+  --fg-muted: #a699a7;
 
-  --accent: #f3c1d2;
-  --accent-strong: #f9d8e3;
-  --accent-soft: rgba(243, 193, 210, 0.13);
-  --accent-border: rgba(243, 193, 210, 0.36);
+  /* Dual Poetic Accents — Sakura Blossom + Kyoto Lantern Gold */
+  --accent: #f4bdd0;
+  --accent-strong: #fbd7e3;
+  --accent-soft: rgba(244, 189, 208, 0.12);
+  --accent-border: rgba(244, 189, 208, 0.34);
 
-  --cta-bg: #f7f2f4;
-  --cta-fg: #141219;
-  --cta-hover: #f3cdd9;
+  --accent-gold: #e8c78c;
+  --accent-gold-soft: rgba(232, 199, 140, 0.13);
+  --accent-gold-border: rgba(232, 199, 140, 0.36);
 
-  --line-subtle: rgba(247, 234, 240, 0.13);
-  --line-strong: rgba(247, 234, 240, 0.26);
-  --specular-edge: rgba(255, 244, 248, 0.18);
-  --sheen-glow: rgba(244, 196, 214, 0.11);
+  /* Primary Interactive Call-to-Action */
+  --cta-bg: #f6efe9;
+  --cta-fg: #120f17;
+  --cta-hover: #f7d5e1;
 
-  --panel-shadow:
+  /* Hairlines & Atmospheric Elevation */
+  --line-subtle: rgba(247, 232, 238, 0.11);
+  --line-strong: rgba(247, 232, 238, 0.22);
+  --specular-edge: rgba(255, 245, 249, 0.16);
+  --sheen-glow: rgba(244, 189, 208, 0.11);
+  --gold-sheen-glow: rgba(232, 199, 140, 0.11);
+
+  --surface-shadow:
     inset 0 1px 0 var(--specular-edge),
-    0 28px 72px -26px rgba(3, 4, 10, 0.85);
+    0 32px 84px -32px rgba(2, 3, 8, 0.88);
   --pill-shadow:
-    inset 0 1px 0 rgba(255, 245, 249, 0.14),
-    0 10px 28px -14px rgba(3, 4, 10, 0.75);
-  --vignette-edge: rgba(6, 7, 13, 0.72);
+    inset 0 1px 0 rgba(255, 245, 249, 0.15),
+    0 14px 36px -14px rgba(2, 3, 8, 0.82);
+
+  --vignette-edge: rgba(4, 5, 10, 0.72);
   --title-grad-from: #ffffff;
-  --title-grad-mid: #faf0f4;
-  --title-grad-to: #dec1cd;
+  --title-grad-mid: #f9eef2;
+  --title-grad-to: #dec2cf;
+  --stage-mist-rgb: 7, 8, 14;
 }
 
 [data-atmosphere="dawn"] {
   color-scheme: light;
 
-  /* Ivory Dawn Sakura — Warm Handmade Silk Canvas */
-  --bg-stage: #f6f2ee;
-  --bg-veil: rgba(246, 242, 238, 0.98);
-  --bg-veil-mid: rgba(246, 242, 238, 0.78);
-  --bg-panel-top: rgba(255, 253, 251, 0.86);
-  --bg-panel-bottom: rgba(250, 246, 243, 0.92);
-  --bg-panel-inner: rgba(244, 238, 234, 0.76);
-  --bg-kinetic-band: rgba(255, 252, 250, 0.74);
-  --bg-editorial-scrim: rgba(246, 242, 238, 0.84);
-  --bg-editorial-scrim-mid: rgba(246, 242, 238, 0.52);
-  --bg-pill: rgba(255, 252, 250, 0.9);
+  /* Surfaces — Warm Echizen Washi Paper & Morning Silk */
+  --bg-stage: #f6efe9;
+  --bg-stage-deep: #efe6de;
+  --bg-surface: rgba(253, 249, 245, 0.84);
+  --bg-surface-strong: rgba(252, 247, 242, 0.94);
+  --bg-surface-hover: rgba(255, 252, 249, 0.96);
+  --bg-header-glass: rgba(248, 242, 236, 0.82);
+  --bg-plate-matte: #f0e7df;
+  --bg-pill: rgba(255, 251, 247, 0.92);
 
-  --fg-primary: #201a1d;
-  --fg-secondary: #483d43;
-  --fg-muted: #594b53;
+  /* Typography — Sumi Ink (WCAG AA+ >= 5.8:1 across all tiers) */
+  --fg-primary: #1d1519;
+  --fg-secondary: #493c43;
+  --fg-muted: #66555e;
 
-  /* WCAG AA+ (>= 6.4:1 on #f6f2ee even at 10px mono size) */
-  --accent: #9f4260;
-  --accent-strong: #87324e;
-  --accent-soft: rgba(159, 66, 96, 0.1);
-  --accent-border: rgba(159, 66, 96, 0.32);
+  /* Dual Poetic Accents — Crimson Plum Sakura + Antique Brass Gold */
+  --accent: #9c3858;
+  --accent-strong: #812946;
+  --accent-soft: rgba(156, 56, 88, 0.09);
+  --accent-border: rgba(156, 56, 88, 0.3);
 
-  --cta-bg: #231c20;
-  --cta-fg: #fbf8f6;
-  --cta-hover: #3c2b33;
+  --accent-gold: #8c6329;
+  --accent-gold-soft: rgba(140, 99, 41, 0.1);
+  --accent-gold-border: rgba(140, 99, 41, 0.32);
 
-  --line-subtle: rgba(33, 27, 30, 0.125);
-  --line-strong: rgba(33, 27, 30, 0.24);
-  --specular-edge: rgba(255, 255, 255, 0.96);
-  --sheen-glow: rgba(196, 112, 138, 0.1);
+  /* Primary Interactive Call-to-Action */
+  --cta-bg: #20171c;
+  --cta-fg: #fbf7f3;
+  --cta-hover: #3c2631;
 
-  --panel-shadow:
+  /* Hairlines & Atmospheric Elevation */
+  --line-subtle: rgba(29, 21, 25, 0.11);
+  --line-strong: rgba(29, 21, 25, 0.22);
+  --specular-edge: rgba(255, 255, 255, 0.92);
+  --sheen-glow: rgba(188, 92, 124, 0.09);
+  --gold-sheen-glow: rgba(168, 122, 54, 0.09);
+
+  --surface-shadow:
     inset 0 1px 0 var(--specular-edge),
-    0 24px 64px -26px rgba(48, 30, 38, 0.15);
+    0 28px 72px -28px rgba(56, 34, 44, 0.14);
   --pill-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.92),
-    0 8px 24px -12px rgba(48, 30, 38, 0.13);
-  --vignette-edge: rgba(226, 216, 212, 0.42);
-  --title-grad-from: #1d171a;
-  --title-grad-mid: #2b2025;
-  --title-grad-to: #654553;
+    inset 0 1px 0 rgba(255, 255, 255, 0.94),
+    0 12px 30px -14px rgba(56, 34, 44, 0.14);
+
+  --vignette-edge: rgba(223, 211, 203, 0.44);
+  --title-grad-from: #1b1317;
+  --title-grad-mid: #2f1f27;
+  --title-grad-to: #6e3d51;
+  --stage-mist-rgb: 246, 239, 233;
 }
 
 @theme inline {
   --color-stage: var(--bg-stage);
+  --color-stage-deep: var(--bg-stage-deep);
   --color-fg: var(--fg-primary);
   --color-fg-soft: var(--fg-secondary);
   --color-fg-muted: var(--fg-muted);
@@ -106,14 +124,17 @@
   --color-accent-strong: var(--accent-strong);
   --color-accent-soft: var(--accent-soft);
   --color-accent-border: var(--accent-border);
+  --color-gold: var(--accent-gold);
+  --color-gold-soft: var(--accent-gold-soft);
+  --color-gold-border: var(--accent-gold-border);
   --color-cta: var(--cta-bg);
   --color-cta-fg: var(--cta-fg);
   --color-cta-hover: var(--cta-hover);
   --color-line: var(--line-subtle);
   --color-line-strong: var(--line-strong);
 
-  --font-display: var(--font-cormorant), "Songti SC", "STSong", Georgia, serif;
-  --font-accent: var(--font-instrument-serif), "Songti SC", Georgia, serif;
+  --font-display: var(--font-cormorant), "Songti SC", "STSong", "Noto Serif SC", Georgia, serif;
+  --font-accent: var(--font-instrument-serif), "Songti SC", "STSong", Georgia, serif;
   --font-sans: var(--font-geist-sans), "PingFang SC", "Hiragino Sans GB", "Noto Sans SC", system-ui, sans-serif;
   --font-mono: var(--font-geist-mono), ui-monospace, SFMono-Regular, monospace;
 }
@@ -125,7 +146,7 @@ html {
 }
 
 html:lang(zh) {
-  --body-leading: 1.84;
+  --body-leading: 1.82;
 }
 
 html:lang(en) {
@@ -138,7 +159,7 @@ body {
   font-family: var(--font-sans);
   line-height: var(--body-leading);
   overflow-x: clip;
-  transition: background-color 450ms ease, color 350ms ease;
+  transition: background-color 520ms cubic-bezier(0.22, 1, 0.36, 1), color 360ms ease;
 }
 
 ::selection {
@@ -146,62 +167,80 @@ body {
   color: var(--accent);
 }
 
-/* Soft Silk-Glass Card (adapts seamlessly to Night & Dawn) */
-.sakura-panel {
-  position: relative;
-  background: linear-gradient(
-    152deg,
-    var(--bg-panel-top) 0%,
-    var(--bg-panel-bottom) 100%
-  );
-  backdrop-filter: blur(26px) saturate(145%);
-  -webkit-backdrop-filter: blur(26px) saturate(145%);
-  border: 1px solid var(--line-subtle);
-  box-shadow: var(--panel-shadow);
-  transition:
-    border-color 280ms cubic-bezier(0.22, 1, 0.36, 1),
-    background 400ms ease,
-    box-shadow 350ms ease;
-}
-
-.sakura-panel:hover {
-  border-color: var(--accent-border);
-}
-
-/* Mobile-only (< 768px) soft frosted surface for Hero so scrolling over bright petals stays 100% readable */
-@media (max-width: 767px) {
-  .hero-mobile-surface {
-    background: linear-gradient(
-      158deg,
-      var(--bg-panel-top) 0%,
-      var(--bg-panel-bottom) 100%
-    );
-    backdrop-filter: blur(22px) saturate(140%);
-    -webkit-backdrop-filter: blur(22px) saturate(140%);
+@layer components {
+  /* Editorial Glass / Washi Surface */
+  .atelier-surface {
+    background-color: var(--bg-surface);
+    backdrop-filter: blur(24px) saturate(140%);
+    -webkit-backdrop-filter: blur(24px) saturate(140%);
     border: 1px solid var(--line-subtle);
-    box-shadow: var(--panel-shadow);
-    border-radius: 1.5rem;
-    padding: 1.35rem 1.25rem;
+    box-shadow: var(--surface-shadow);
+    transition:
+      background-color 420ms ease,
+      border-color 280ms cubic-bezier(0.22, 1, 0.36, 1),
+      box-shadow 380ms ease;
+  }
+
+  .atelier-surface-strong {
+    background-color: var(--bg-surface-strong);
+    backdrop-filter: blur(28px) saturate(145%);
+    -webkit-backdrop-filter: blur(28px) saturate(145%);
+    border: 1px solid var(--line-subtle);
+    box-shadow: var(--surface-shadow);
+    transition:
+      background-color 420ms ease,
+      border-color 280ms cubic-bezier(0.22, 1, 0.36, 1),
+      box-shadow 380ms ease;
+  }
+
+  .atelier-pill {
+    background-color: var(--bg-pill);
+    backdrop-filter: blur(20px) saturate(150%);
+    -webkit-backdrop-filter: blur(20px) saturate(150%);
+    border: 1px solid var(--line-subtle);
+    box-shadow: var(--pill-shadow);
+    transition:
+      background-color 360ms ease,
+      border-color 240ms ease,
+      color 240ms ease;
+  }
+
+  .header-capsule {
+    background-color: var(--bg-header-glass);
+    backdrop-filter: blur(22px) saturate(150%);
+    -webkit-backdrop-filter: blur(22px) saturate(150%);
+    border: 1px solid var(--line-subtle);
+    box-shadow: var(--pill-shadow);
   }
 }
 
-.sakura-pill {
-  background: var(--bg-pill);
-  backdrop-filter: blur(18px) saturate(150%);
-  -webkit-backdrop-filter: blur(18px) saturate(150%);
-  border: 1px solid var(--line-subtle);
-  box-shadow: var(--pill-shadow);
-  transition:
-    background-color 350ms ease,
-    border-color 240ms ease,
-    color 240ms ease;
+/* Seamless feathered mist rising from bottom of mobile hero (zero hard box!) */
+.hero-mobile-mist {
+  background: linear-gradient(
+    to top,
+    rgba(var(--stage-mist-rgb), 0.98) 0%,
+    rgba(var(--stage-mist-rgb), 0.92) 48%,
+    rgba(var(--stage-mist-rgb), 0.62) 76%,
+    rgba(var(--stage-mist-rgb), 0) 100%
+  );
 }
 
+/* Soft edge-feathered radial calm halo behind floating editorial copy */
+.editorial-calm-veil {
+  background: radial-gradient(
+    ellipse 74% 66% at 50% 50%,
+    rgba(var(--stage-mist-rgb), 0.8) 0%,
+    rgba(var(--stage-mist-rgb), 0.45) 48%,
+    rgba(var(--stage-mist-rgb), 0) 78%
+  );
+}
+
+/* Gradient ink headline */
 .sakura-title {
   background: linear-gradient(
     180deg,
     var(--title-grad-from) 0%,
-    var(--title-grad-mid) 54%,
+    var(--title-grad-mid) 56%,
     var(--title-grad-to) 100%
   );
   -webkit-background-clip: text;
@@ -209,172 +248,33 @@ body {
   color: transparent;
 }
 
-/* Top header subtle ambient veil at scrollY = 0 */
-.header-veil {
-  background: linear-gradient(
-    to bottom,
-    var(--bg-veil) 0%,
-    var(--bg-veil-mid) 50%,
-    transparent 100%
-  );
+.tabular-mono {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
 }
 
-/* Scrolled header shield: fully opaque across the header band + silky feathered blur below (Night & Dawn) */
-.header-scroll-shield {
-  background: linear-gradient(
-    to bottom,
-    var(--bg-stage) 0%,
-    var(--bg-stage) 58%,
-    var(--bg-veil-mid) 78%,
-    transparent 100%
-  );
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
-  mask-image: linear-gradient(to bottom, black 0%, black 72%, transparent 100%);
-  -webkit-mask-image: linear-gradient(
-    to bottom,
-    black 0%,
-    black 72%,
-    transparent 100%
-  );
-}
-
-/* Gentle viewport-top fade on <main> content so scrolled cards dissolve cleanly before touching header */
-.main-scroll-mask {
-  /* Applied gracefully alongside header-scroll-shield */
-}
-
-.mobile-scrim {
-  background: linear-gradient(
-    to top,
-    var(--bg-veil) 0%,
-    var(--bg-veil-mid) 56%,
-    transparent 100%
-  );
-}
-
+/* Subtle atmospheric edge vignette & Echizen washi / silk film grain */
 .sakura-vignette {
   background: radial-gradient(
-    82% 76% at 50% 48%,
-    transparent 44%,
+    86% 80% at 50% 48%,
+    transparent 48%,
     var(--vignette-edge) 100%
   );
 }
 
 .silk-grain {
   background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 240 240' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='1'/%3E%3C/svg%3E");
-  opacity: 0.025;
+  opacity: 0.026;
 }
 
-.tabular-mono {
-  font-family: var(--font-mono);
-  font-variant-numeric: tabular-nums;
-}
-
-/* Full-width infinite editorial marquee (pause on hover, smooth edge fade) */
-@keyframes sakura-marquee {
-  from {
-    transform: translate3d(0, 0, 0);
-  }
-  to {
-    transform: translate3d(-50%, 0, 0);
-  }
-}
-
-.marquee-mask {
-  mask-image: linear-gradient(
-    to right,
-    transparent 0%,
-    black 7%,
-    black 93%,
-    transparent 100%
-  );
-  -webkit-mask-image: linear-gradient(
-    to right,
-    transparent 0%,
-    black 7%,
-    black 93%,
-    transparent 100%
-  );
-}
-
-.marquee-track {
-  display: flex;
-  width: max-content;
-  animation: sakura-marquee 34s linear infinite;
-  will-change: transform;
-}
-
-.marquee-wrap:hover .marquee-track {
-  animation-play-state: paused;
-}
-
-/* Subtle bottom-of-page sakura ambient horizon inside full-width Footer */
+/* Footer warm lantern-sakura horizon glow */
 .footer-ambient {
-  background: radial-gradient(
-    70% 120% at 50% 100%,
-    var(--accent-soft) 0%,
-    transparent 70%
-  );
+  background:
+    radial-gradient(64% 110% at 24% 100%, var(--accent-soft) 0%, transparent 72%),
+    radial-gradient(56% 95% at 78% 100%, var(--accent-gold-soft) 0%, transparent 70%);
 }
 
-/* Winter starlight snow motes drifting around the Christmas Portal */
-@keyframes portal-snow-drift {
-  0% {
-    transform: translate3d(0, -8px, 0) scale(0.8);
-    opacity: 0;
-  }
-  20% {
-    opacity: 0.9;
-  }
-  80% {
-    opacity: 0.7;
-  }
-  100% {
-    transform: translate3d(14px, 76px, 0) scale(1.1);
-    opacity: 0;
-  }
-}
-
-.portal-snow-mote {
-  animation: portal-snow-drift var(--dur, 5s) ease-in-out var(--delay, 0s)
-    infinite;
-}
-
-/* Kinetic editorial typography shadow for razor-sharp contrast over blooming sakura */
-.kinetic-text-glow {
-  text-shadow: 0 2px 24px var(--bg-stage), 0 1px 8px var(--bg-stage);
-}
-
-/* Drop-shadow for gradient-clipped .sakura-title headings (paints BEHIND text fill, never darkens it) */
-.sakura-title-drop {
-  filter: drop-shadow(0 2px 16px var(--bg-stage));
-}
-
-/* Soft edge-feathered atmospheric scrim — gives unboxed editorial text WCAG AA+ contrast over bright blossoms with ZERO visible edges */
-.editorial-scrim {
-  background: radial-gradient(
-    ellipse 72% 68% at 50% 50%,
-    var(--bg-editorial-scrim) 0%,
-    var(--bg-editorial-scrim-mid) 42%,
-    transparent 74%
-  );
-}
-
-/* Full-bleed horizontally-feathered atmospheric veil for unboxed editorial archive rows */
-.editorial-band-veil {
-  background: linear-gradient(
-    90deg,
-    transparent 0%,
-    var(--bg-editorial-scrim) 6%,
-    var(--bg-editorial-scrim) 94%,
-    transparent 100%
-  );
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
-}
-
-/* Editorial link animated hairline underline */
+/* Editorial animated hairline underline */
 .editorial-link {
   position: relative;
 }
@@ -397,18 +297,18 @@ body {
   transform-origin: left;
 }
 
-/* Animated vertical scroll silk cue line */
+/* Animated vertical silk scroll thread */
 @keyframes scroll-silk-line {
   0% {
     transform: translateY(-100%);
   }
   100% {
-    transform: translateY(200%);
+    transform: translateY(220%);
   }
 }
 
 .scroll-silk-bar {
-  animation: scroll-silk-line 2.2s cubic-bezier(0.65, 0, 0.35, 1) infinite;
+  animation: scroll-silk-line 2.3s cubic-bezier(0.65, 0, 0.35, 1) infinite;
 }
 
 /* Zero-flash pre-hydration guard active only during first visit before IntroCurtain mounts */

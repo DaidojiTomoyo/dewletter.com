@@ -11,6 +11,7 @@ export const SITE = {
   repoName: "dewletter.com",
   repoFullName: "DaidojiTomoyo/dewletter.com",
   repoUrl: "https://github.com/DaidojiTomoyo/dewletter.com",
+  stack: ["Next.js", "React", "Three.js", "WebGL", "Cloudflare"] as const,
   works: {
     christmas: {
       domain: "christmas.dewletter.com",
@@ -19,7 +20,7 @@ export const SITE = {
       repoUrl: "https://github.com/DaidojiTomoyo/christmas-tree",
       previewImage: "/projects/christmas.webp",
       year: 2026,
-      stack: ["Three.js", "WebGL", "Web Audio"],
+      stack: ["Three.js", "WebGL", "Web Audio"] as const,
     },
     dewletter: {
       domain: "dewletter.com",
@@ -28,17 +29,7 @@ export const SITE = {
       repoUrl: "https://github.com/DaidojiTomoyo/dewletter.com",
       previewImage: "/projects/dewletter.webp",
       year: 2026,
-      stack: ["Next.js", "Three.js", "Cloudflare"],
+      stack: ["Next.js", "Three.js", "Cloudflare"] as const,
     },
   },
-  marqueeItems: [
-    { text: "Daidoji Tomoyo", style: "serif" },
-    { text: "DEWLETTER.COM", style: "mono" },
-    { text: "christmas.dewletter.com", style: "mono" },
-    { text: "Next.js", style: "mono" },
-    { text: "Three.js", style: "serif" },
-    { text: "WebGL", style: "mono" },
-    { text: "Cloudflare", style: "mono" },
-    { text: "GitHub", style: "serif" },
-  ],
 } as const;

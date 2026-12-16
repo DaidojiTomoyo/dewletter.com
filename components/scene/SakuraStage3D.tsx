@@ -1,13 +1,20 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, type MutableRefObject } from "react";
 import * as THREE from "three";
 import type { SakuraAtmosphere } from "@/lib/i18n";
+import type {
+  BreezeBurstEvent,
+  StageRouteMode,
+} from "@/components/site/SiteExperienceContext";
 
 interface SakuraStage3DProps {
-  /** Continuous full-page scroll progress in [0, 1] */
-  progressRef: React.MutableRefObject<number>;
+  /** Continuous full-page bloom progress in [0, 1] */
+  progressRef: MutableRefObject<number>;
+  /** Interactive breeze burst trigger */
+  breezeRef: MutableRefObject<BreezeBurstEvent>;
   atmosphere: SakuraAtmosphere;
+  routeMode: StageRouteMode;
 }
 
 function clamp01(v: number) {
@@ -33,7 +40,12 @@ function createSeededRandom(seed: number) {
   };
 }
 
-function createSoftGlowTexture(innerAlpha = 0.88, midStop = 0.34) {
+function createSoftGlowTexture(
+  innerColor: [number, number, number],
+  outerColor: [number, number, number],
+  innerAlpha = 0.85,
+  midStop = 0.36
+) {
   const size = 256;
   const canvas = document.createElement("canvas");
   canvas.width = size;
@@ -48,17 +60,26 @@ function createSoftGlowTexture(innerAlpha = 0.88, midStop = 0.34) {
       size / 2,
       size / 2
     );
-    grad.addColorStop(0, `rgba(255,248,251,${innerAlpha})`);
-    grad.addColorStop(midStop, "rgba(246,196,216,0.34)");
-    grad.addColorStop(0.7, "rgba(216,144,176,0.08)");
-    grad.addColorStop(1, "rgba(216,144,176,0)");
+    grad.addColorStop(
+      0,
+      `rgba(${innerColor[0]},${innerColor[1]},${innerColor[2]},${innerAlpha})`
+    );
+    grad.addColorStop(
+      midStop,
+      `rgba(${outerColor[0]},${outerColor[1]},${outerColor[2]},${innerAlpha * 0.36})`
+    );
+    grad.addColorStop(
+      0.72,
+      `rgba(${outerColor[0]},${outerColor[1]},${outerColor[2]},${innerAlpha * 0.08})`
+    );
+    grad.addColorStop(1, `rgba(${outerColor[0]},${outerColor[1]},${outerColor[2]},0)`);
     ctx.fillStyle = grad;
     ctx.fillRect(0, 0, size, size);
   }
   return new THREE.CanvasTexture(canvas);
 }
 
-/** Subtly cupped 3D quad for real macro photographic sakura petals */
+/** Subtly cupped 3D quad for photographic sakura petals */
 function createCuppedPetalGeometry(size = 0.2) {
   const geo = new THREE.PlaneGeometry(size, size, 4, 4);
   const pos = geo.attributes.position;
@@ -73,14 +94,14 @@ function createCuppedPetalGeometry(size = 0.2) {
 }
 
 // ============================================================================
-// CUSTOM GLSL SHADER 1: PHOTOREALISTIC ANCIENT CHERRY TREE METAMORPHOSIS
-// - Rock-solid, undistorted ancient tree that blooms purely through time
-//   (Early-Spring -> Monumental Full-Bloom via organic fractal bloom wave!)
-// - Ultra-subtle, cohesive natural breeze breath (ZERO rubbery warping/stretching!)
-// - Authentic Dual Atmosphere Cinema Grading (Kyoto Night Light-Up <-> Spring Dawn)
+// CUSTOM GLSL SHADER 1: ANCIENT CHERRY TREE DUAL-ATMOSPHERE METAMORPHOSIS
+// - Night (夜樱): Kyoto warm golden lantern uplight + cool moonlit sakura rim
+// - Dawn  (晨樱): Luminous Echizen-washi spring mist (soft misty ink bark,
+//                 ethereal translucent pink-white blossoms, never dark/muddy!)
 // ============================================================================
 const TREE_VERTEX_SHADER = /* glsl */ `
   uniform float uTime;
+  uniform float uBreeze;
 
   varying vec2 vUv;
 
@@ -88,10 +109,11 @@ const TREE_VERTEX_SHADER = /* glsl */ `
     vUv = uv;
     vec3 pos = position;
 
-    // Trunk & lower limbs stay 100% firmly rooted; only the upper crown breathes gently in spring air
-    float heightMask = smoothstep(0.32, 0.92, uv.y);
-    float breeze = sin(uTime * 0.72 + pos.x * 0.35) * 0.014;
-    pos.x += breeze * heightMask;
+    // Trunk & lower limbs stay grounded; upper canopy breathes softly with spring air & breeze bursts
+    float heightMask = smoothstep(0.30, 0.94, uv.y);
+    float ambientSway = sin(uTime * 0.72 + pos.x * 0.34) * 0.014;
+    float gustSway = sin(uTime * 2.1 + pos.y * 0.45) * 0.032 * uBreeze;
+    pos.x += (ambientSway + gustSway) * heightMask;
 
     gl_Position = projectionMatrix * modelViewMatrix * vec4(pos, 1.0);
   }
@@ -106,7 +128,6 @@ const TREE_FRAGMENT_SHADER = /* glsl */ `
 
   varying vec2 vUv;
 
-  // Compact procedural value noise for organic branch-by-branch bloom wave (never a geometric circle!)
   float hash(vec2 p) {
     return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453123);
   }
@@ -134,57 +155,61 @@ const TREE_FRAGMENT_SHADER = /* glsl */ `
   }
 
   void main() {
-    // 100% razor-sharp photographic sampling (ZERO UV ripple or underwater distortion!)
     vec4 earlyTex = texture2D(uEarlyMap, vUv);
     vec4 fullTex = texture2D(uFullMap, vUv);
 
-    // Organic fractal bloom frontier sweeping serenely from trunk heart outward across every branch!
+    // Organic fractal bloom frontier radiating gracefully from the heart of the boughs
     vec2 heart = vec2(0.38, 0.34);
-    float distHeart = length((vUv - heart) * vec2(1.02, 1.12));
+    float distHeart = length((vUv - heart) * vec2(1.02, 1.10));
     float organicNoise = fbm(vUv * 8.5) * 0.28 + fbm(vUv * 22.0) * 0.09;
     float bloomField = distHeart + organicNoise - 0.14;
 
-    // Scroll 0% -> 82% smoothly blooms the serene ancient tree from poetic early-spring into radiant 满开!
-    float waveFront = mix(0.24, 1.26, smoothstep(0.0, 0.82, uProgress));
+    // Dawn starts slightly fuller & airier at 0% so light mode always feels alive & spring-like
+    float effectiveProgress = mix(uProgress, max(uProgress, 0.28), uDawnMix);
+    float waveFront = mix(0.28, 1.28, smoothstep(0.0, 0.82, effectiveProgress));
     float bloomMix = smoothstep(bloomField - 0.22, bloomField + 0.16, waveFront);
 
-    // At 0%: delicate waking cherry blossoms kiss the inner heart while outer twigs wait to burst open
-    float wakingCore = smoothstep(0.56, 0.12, bloomField) * 0.48;
+    float wakingCore = smoothstep(0.62, 0.10, bloomField) * mix(0.54, 0.72, uDawnMix);
     float finalBloom = clamp(max(bloomMix, wakingCore), 0.0, 1.0);
 
-    // Subtle sunlit/moonlit pearl shimmer right along the active blossoming wave
     float frontierBand = smoothstep(0.0, 0.45, bloomMix) * (1.0 - smoothstep(0.55, 1.0, bloomMix));
-    float activeBloom = frontierBand * smoothstep(0.02, 0.14, uProgress) * (1.0 - smoothstep(0.82, 0.98, uProgress));
+    float activeBloom = frontierBand * smoothstep(0.02, 0.14, uProgress) * (1.0 - smoothstep(0.84, 0.99, uProgress));
 
     float outAlpha = max(mix(earlyTex.a, fullTex.a, finalBloom), earlyTex.a * 0.92);
     if (outAlpha < 0.02) discard;
 
-    float fullWeight = clamp(finalBloom * smoothstep(0.04, 0.32, fullTex.a), 0.0, 1.0);
+    float fullWeight = clamp(finalBloom * smoothstep(0.04, 0.30, fullTex.a), 0.0, 1.0);
     vec3 col = mix(earlyTex.rgb, fullTex.rgb, fullWeight);
 
     float luma = dot(col, vec3(0.299, 0.587, 0.114));
-    float petalMask = smoothstep(0.3, 0.64, luma);
+    float petalMask = smoothstep(0.28, 0.62, luma);
 
-    // === DAWN (晨樱) GRADING: Luminous ethereal snow-blush & soft sakura spring daylight ===
-    vec3 dawnCol = col;
-    dawnCol = mix(dawnCol, dawnCol * vec3(1.06, 0.96, 1.0) + vec3(0.05, 0.025, 0.035), petalMask * 0.8);
-    dawnCol += vec3(0.09, 0.045, 0.062) * petalMask * (0.28 + uProgress * 0.72);
-    dawnCol = mix(dawnCol * vec3(1.06, 1.02, 1.02), dawnCol, petalMask);
+    // === DAWN (晨樱) GRADING: Soft Kyoto Morning Mist on Washi Paper ===
+    // Gently lift harsh black bark shadows into warm misty plum-taupe & brighten cherry clouds
+    vec3 mistyBark = mix(col, col * vec3(1.12, 1.02, 1.04) + vec3(0.18, 0.14, 0.16), 0.56);
+    vec3 sunlitBlossom = col * vec3(1.12, 0.96, 1.02) + vec3(0.11, 0.055, 0.075);
+    vec3 dawnCol = mix(mistyBark, sunlitBlossom, petalMask);
+    // Warm morning atmospheric veil rising softly from base
+    float mistLift = smoothstep(0.85, 0.0, vUv.y) * 0.14;
+    dawnCol = mix(dawnCol, vec3(0.965, 0.937, 0.914), mistLift);
+    dawnCol += vec3(0.06, 0.03, 0.045) * petalMask * (0.32 + uProgress * 0.68);
 
-    // === NIGHT (夜樱) GRADING: Iconic Kyoto Illuminated Night Sakura ===
-    float upDist = length((vUv - vec2(0.36, 0.08)) * vec2(1.1, 0.92));
-    float lanternFalloff = exp(-upDist * (1.35 - uProgress * 0.36));
-    float moonRim = smoothstep(0.28, 0.9, vUv.y) * petalMask;
+    // === NIGHT (夜樱) GRADING: Kyoto Golden Lantern Uplight + Moonlit Rim ===
+    float lanternDist = length((vUv - vec2(0.34, 0.06)) * vec2(1.15, 0.90));
+    float lanternFalloff = exp(-lanternDist * (1.42 - uProgress * 0.34));
+    float moonRim = smoothstep(0.30, 0.92, vUv.y) * petalMask;
 
-    vec3 nightBase = col * vec3(0.84, 0.72, 0.84);
-    vec3 lanternLight = col * vec3(1.26, 0.88, 1.0) * lanternFalloff * (0.68 + uProgress * 0.44);
-    vec3 moonLight = col * vec3(0.56, 0.48, 0.6) * moonRim * (0.52 + uProgress * 0.46);
+    vec3 nightBase = col * vec3(0.82, 0.70, 0.82);
+    // Subtle golden-rose lantern glow kissing the inner boughs
+    vec3 lanternLight = col * vec3(1.30, 0.96, 0.92) * lanternFalloff * (0.64 + uProgress * 0.42);
+    // Silvery sakura moonlight across upper crown
+    vec3 moonLight = col * vec3(0.62, 0.50, 0.64) * moonRim * (0.56 + uProgress * 0.46);
     vec3 nightCol = nightBase + lanternLight + moonLight;
 
     vec3 graded = mix(nightCol, dawnCol, uDawnMix);
 
-    // Whisper-soft pearl-pink radiance along the active blooming wave
-    graded += mix(vec3(0.24, 0.14, 0.19), vec3(0.14, 0.08, 0.11), uDawnMix) * activeBloom * petalMask;
+    // Delicate luminous bloom-frontier shimmer
+    graded += mix(vec3(0.26, 0.16, 0.20), vec3(0.14, 0.07, 0.10), uDawnMix) * activeBloom * petalMask;
 
     gl_FragColor = vec4(graded, outAlpha * uOpacity);
   }
@@ -192,11 +217,11 @@ const TREE_FRAGMENT_SHADER = /* glsl */ `
 
 // ============================================================================
 // CUSTOM GLSL SHADER 2: FOREGROUND OVERHANGING PHOTOGRAPHIC CHERRY BOUGHS
-// Glides smoothly into upper frame on scroll with gentle pendulum breeze (zero warping!)
 // ============================================================================
 const OVERHANG_VERTEX_SHADER = /* glsl */ `
   uniform float uTime;
   uniform float uPhase;
+  uniform float uBreeze;
 
   varying vec2 vUv;
 
@@ -204,9 +229,8 @@ const OVERHANG_VERTEX_SHADER = /* glsl */ `
     vUv = uv;
     vec3 pos = position;
 
-    // Cohesive, gentle pendulum-like sway anchored at top edge (ZERO rubbery wave warping!)
     float hangWeight = smoothstep(0.98, 0.1, uv.y);
-    float sway = sin(uTime * 0.82 + uPhase) * 0.028;
+    float sway = (sin(uTime * 0.82 + uPhase) * 0.026) + (sin(uTime * 2.2 + uPhase) * 0.045 * uBreeze);
     pos.x += sway * hangWeight;
 
     gl_Position = projectionMatrix * modelViewMatrix * vec4(pos, 1.0);
@@ -227,15 +251,16 @@ const OVERHANG_FRAGMENT_SHADER = /* glsl */ `
 
     vec3 col = tex.rgb;
     float luma = dot(col, vec3(0.299, 0.587, 0.114));
-    float petalMask = smoothstep(0.36, 0.68, luma);
+    float petalMask = smoothstep(0.34, 0.66, luma);
 
-    // Dawn sunlit warmth vs Kyoto Night luminous glow
-    vec3 dawnCol = mix(col * vec3(0.94, 0.9, 0.92), col * vec3(1.04, 0.97, 1.0), petalMask);
-    vec3 nightCol = col * vec3(0.88, 0.74, 0.86) + col * vec3(0.32, 0.2, 0.28) * petalMask * (0.55 + uProgress * 0.45);
+    vec3 dawnBark = col * vec3(1.06, 0.98, 1.0) + vec3(0.12, 0.09, 0.11);
+    vec3 dawnPetal = col * vec3(1.08, 0.96, 1.01) + vec3(0.06, 0.03, 0.04);
+    vec3 dawnCol = mix(dawnBark, dawnPetal, petalMask);
+
+    vec3 nightCol = col * vec3(0.88, 0.74, 0.86) + col * vec3(0.36, 0.24, 0.28) * petalMask * (0.55 + uProgress * 0.45);
 
     vec3 graded = mix(nightCol, dawnCol, uDawnMix);
-    // Softly feather top 4% edge so no crisp cutoff line ever touches the header shield
-    float topFeather = smoothstep(1.0, 0.95, vUv.y);
+    float topFeather = smoothstep(1.0, 0.94, vUv.y);
     gl_FragColor = vec4(graded, tex.a * uOpacity * topFeather);
   }
 `;
@@ -256,13 +281,23 @@ interface DriftingPetalState {
   phase: number;
 }
 
-export function SakuraStage3D({ progressRef, atmosphere }: SakuraStage3DProps) {
+export function SakuraStage3D({
+  progressRef,
+  breezeRef,
+  atmosphere,
+  routeMode,
+}: SakuraStage3DProps) {
   const mountRef = useRef<HTMLDivElement>(null);
   const atmosphereRef = useRef<SakuraAtmosphere>(atmosphere);
+  const routeModeRef = useRef<StageRouteMode>(routeMode);
 
   useEffect(() => {
     atmosphereRef.current = atmosphere;
   }, [atmosphere]);
+
+  useEffect(() => {
+    routeModeRef.current = routeMode;
+  }, [routeMode]);
 
   useEffect(() => {
     const container = mountRef.current;
@@ -297,7 +332,7 @@ export function SakuraStage3D({ progressRef, atmosphere }: SakuraStage3DProps) {
     const camera = new THREE.PerspectiveCamera(40, initAspect, 0.1, 60);
     camera.position.set(
       initCompact ? 0 : 0.1,
-      initCompact ? 0.08 : 0.15,
+      initCompact ? 0.08 : 0.14,
       initCompact ? 10.2 : 10.0
     );
 
@@ -306,40 +341,71 @@ export function SakuraStage3D({ progressRef, atmosphere }: SakuraStage3DProps) {
     const rand = createSeededRandom(20260430);
 
     // =========================================================================
-    // LAYER 0: CELESTIAL MOON / SPRING DAWN LIGHT HALO & AMBIENT RADIANCE
+    // LAYER 0: CELESTIAL MOONLIGHT / LANTERN GLOW & SPRING SUN-MIST
     // =========================================================================
-    const haloTexture = createSoftGlowTexture(0.86, 0.34);
-    const moonTexture = createSoftGlowTexture(0.56, 0.42);
-    textures.push(haloTexture, moonTexture);
+    const moonTexture = createSoftGlowTexture(
+      [255, 240, 246],
+      [234, 178, 204],
+      0.62,
+      0.38
+    );
+    const lanternTexture = createSoftGlowTexture(
+      [255, 232, 194],
+      [232, 178, 134],
+      0.52,
+      0.4
+    );
+    const moteTexture = createSoftGlowTexture(
+      [255, 248, 244],
+      [246, 206, 172],
+      0.92,
+      0.34
+    );
+    textures.push(moonTexture, lanternTexture, moteTexture);
 
     const moonMat = new THREE.SpriteMaterial({
       map: moonTexture,
       color: new THREE.Color(0xf8dce8),
       transparent: true,
-      opacity: 0.42,
+      opacity: 0.38,
       depthWrite: false,
       blending: THREE.AdditiveBlending,
     });
     const moonSprite = new THREE.Sprite(moonMat);
-    moonSprite.scale.set(6.5, 6.5, 1);
-    moonSprite.position.set(-2.4, 1.35, -5.2);
+    moonSprite.scale.set(7.6, 7.6, 1);
+    moonSprite.position.set(-2.5, 1.4, -5.4);
     scene.add(moonSprite);
 
-    const canopyAuraMat = new THREE.SpriteMaterial({
-      map: haloTexture,
-      color: new THREE.Color(0xd284a6),
+    // Warm Kyoto lantern uplight behind lower trunk (Night) / soft sunrise blush (Dawn)
+    const lanternMat = new THREE.SpriteMaterial({
+      map: lanternTexture,
+      color: new THREE.Color(0xf0c994),
       transparent: true,
-      opacity: 0.24,
+      opacity: 0.22,
       depthWrite: false,
       blending: THREE.AdditiveBlending,
     });
-    const canopyAura = new THREE.Sprite(canopyAuraMat);
-    canopyAura.scale.set(11.2, 9.2, 1);
-    canopyAura.position.set(-2.0, 0.55, -4.4);
-    scene.add(canopyAura);
+    const lanternSprite = new THREE.Sprite(lanternMat);
+    lanternSprite.scale.set(9.2, 7.4, 1);
+    lanternSprite.position.set(-2.6, -1.6, -4.6);
+    scene.add(lanternSprite);
+
+    // Soft Dawn morning blush wash (uses NormalBlending so it looks luminous on light washi!)
+    const dawnMistMat = new THREE.SpriteMaterial({
+      map: moonTexture,
+      color: new THREE.Color(0xf9d8e4),
+      transparent: true,
+      opacity: 0,
+      depthWrite: false,
+      blending: THREE.NormalBlending,
+    });
+    const dawnMistSprite = new THREE.Sprite(dawnMistMat);
+    dawnMistSprite.scale.set(12.8, 10.2, 1);
+    dawnMistSprite.position.set(-2.2, 0.8, -5.0);
+    scene.add(dawnMistSprite);
 
     // =========================================================================
-    // LOAD HIGH-RES TRANSPARENT PHOTOGRAPHIC CHERRY PLATES (/sakura/*.webp)
+    // LOAD HIGH-RES PHOTOGRAPHIC CHERRY PLATES (/sakura/*.webp)
     // =========================================================================
     const loader = new THREE.TextureLoader();
     let loadedPlates = 0;
@@ -371,7 +437,7 @@ export function SakuraStage3D({ progressRef, atmosphere }: SakuraStage3DProps) {
     const petalTex = configurePhotoTex(loader.load("/sakura/petal.webp"));
 
     // =========================================================================
-    // LAYER 1: PHOTOREALISTIC ANCIENT CHERRY TREE (4:3, Early -> Full Bloom!)
+    // LAYER 1: ANCIENT CHERRY TREE
     // =========================================================================
     const treeGeo = new THREE.PlaneGeometry(8.8, 6.6, 16, 12);
     disposables.push(treeGeo);
@@ -381,6 +447,7 @@ export function SakuraStage3D({ progressRef, atmosphere }: SakuraStage3DProps) {
       uFullMap: { value: fullTex },
       uProgress: { value: clamp01(progressRef.current) },
       uTime: { value: 0 },
+      uBreeze: { value: 0 },
       uDawnMix: { value: atmosphereRef.current === "dawn" ? 1 : 0 },
       uOpacity: { value: 0 },
     };
@@ -395,19 +462,18 @@ export function SakuraStage3D({ progressRef, atmosphere }: SakuraStage3DProps) {
 
     const treeMesh = new THREE.Mesh(treeGeo, treeMat);
     treeMesh.position.set(
-      initCompact ? 0.42 : -3.02,
-      initCompact ? -0.52 : -0.56,
+      initCompact ? 0.15 : -3.12,
+      initCompact ? 0.45 : -0.52,
       0
     );
     const initTreeScale = initCompact
-      ? Math.max(0.88, Math.min(1.04, initAspect * 2.05))
-      : Math.max(0.84, Math.min(0.96, initAspect * 0.59));
+      ? Math.max(0.84, Math.min(0.98, initAspect * 1.95))
+      : Math.max(0.86, Math.min(0.98, initAspect * 0.6));
     treeMesh.scale.setScalar(initTreeScale);
     scene.add(treeMesh);
 
     // =========================================================================
-    // LAYER 2: FOREGROUND OVERHANGING PHOTOGRAPHIC CHERRY BOUGHS (16:9)
-    // Completely offscreen at 0% Hero -> glides steadily & cleanly into upper frame on scroll!
+    // LAYER 2: FOREGROUND OVERHANGING CHERRY BOUGHS
     // =========================================================================
     const overhangGeo = new THREE.PlaneGeometry(7.2, 4.05, 12, 8);
     disposables.push(overhangGeo);
@@ -416,6 +482,7 @@ export function SakuraStage3D({ progressRef, atmosphere }: SakuraStage3DProps) {
       uMap: { value: overhangTex },
       uTime: { value: 0 },
       uPhase: { value: 0.4 },
+      uBreeze: { value: 0 },
       uDawnMix: { value: atmosphereRef.current === "dawn" ? 1 : 0 },
       uOpacity: { value: 0 },
       uProgress: { value: 0 },
@@ -428,13 +495,14 @@ export function SakuraStage3D({ progressRef, atmosphere }: SakuraStage3DProps) {
       depthWrite: false,
     });
     const overhangRight = new THREE.Mesh(overhangGeo, overhangRightMat);
-    overhangRight.position.set(2.4, 4.8, 1.8);
+    overhangRight.position.set(2.6, 4.9, 1.8);
     scene.add(overhangRight);
 
     const overhangLeftUniforms = {
       uMap: { value: overhangTex },
       uTime: { value: 0 },
       uPhase: { value: 2.3 },
+      uBreeze: { value: 0 },
       uDawnMix: { value: atmosphereRef.current === "dawn" ? 1 : 0 },
       uOpacity: { value: 0 },
       uProgress: { value: 0 },
@@ -448,15 +516,15 @@ export function SakuraStage3D({ progressRef, atmosphere }: SakuraStage3DProps) {
       side: THREE.DoubleSide,
     });
     const overhangLeft = new THREE.Mesh(overhangGeo, overhangLeftMat);
-    overhangLeft.scale.set(-0.88, 0.88, 1);
-    overhangLeft.position.set(-2.4, 4.8, 1.5);
+    overhangLeft.scale.set(-0.86, 0.86, 1);
+    overhangLeft.position.set(-2.6, 4.9, 1.4);
     scene.add(overhangLeft);
 
     // =========================================================================
-    // LAYER 3: 185 REAL PHOTOGRAPHIC 3D TUMBLING SAKURA PETALS (petal.webp!)
+    // LAYER 3: 170 PHOTOGRAPHIC 3D TUMBLING SAKURA PETALS
     // =========================================================================
-    const PETAL_COUNT = 185;
-    const petalGeo = createCuppedPetalGeometry(0.22);
+    const PETAL_COUNT = 170;
+    const petalGeo = createCuppedPetalGeometry(0.21);
     disposables.push(petalGeo);
 
     const petalMat = new THREE.MeshBasicMaterial({
@@ -472,7 +540,7 @@ export function SakuraStage3D({ progressRef, atmosphere }: SakuraStage3DProps) {
     petalMesh.frustumCulled = false;
     scene.add(petalMesh);
 
-    const initSpanX = initCompact ? 3.0 : 7.8;
+    const initSpanX = initCompact ? 3.1 : 8.0;
     const petals: DriftingPetalState[] = Array.from(
       { length: PETAL_COUNT },
       (_, idx) => {
@@ -480,41 +548,44 @@ export function SakuraStage3D({ progressRef, atmosphere }: SakuraStage3DProps) {
         return {
           x: -initSpanX + rand() * initSpanX * 2,
           y: -4.2 + rand() * 9.8,
-          z: isFront ? 1.1 + rand() * 2.0 : -2.6 + rand() * 3.4,
-          vx: 0.28 + rand() * 0.42,
-          vy: -(0.22 + rand() * 0.34),
+          z: isFront ? 1.1 + rand() * 1.9 : -2.6 + rand() * 3.4,
+          vx: 0.26 + rand() * 0.4,
+          vy: -(0.2 + rand() * 0.32),
           rx: rand() * Math.PI * 2,
           ry: rand() * Math.PI * 2,
           rz: rand() * Math.PI * 2,
-          vrx: (rand() - 0.5) * 1.45,
-          vry: (rand() - 0.5) * 1.65,
-          vrz: (rand() - 0.5) * 1.15,
-          scale: (isFront ? 0.72 : 0.56) + (idx % 6) * 0.085,
+          vrx: (rand() - 0.5) * 1.4,
+          vry: (rand() - 0.5) * 1.6,
+          vrz: (rand() - 0.5) * 1.1,
+          scale: (isFront ? 0.7 : 0.54) + (idx % 6) * 0.08,
           phase: rand() * Math.PI * 2,
         };
       }
     );
 
-    // Soft glowing light motes rising as the cherry tree blooms
-    const moteCount = 130;
+    // Luminous warm golden lantern + pearl sakura motes
+    const moteCount = 110;
     const motePositions = new Float32Array(moteCount * 3);
     for (let i = 0; i < moteCount; i += 1) {
       motePositions[i * 3] = -8.0 + rand() * 16.0;
-      motePositions[i * 3 + 1] = -4.2 + rand() * 9.6;
-      motePositions[i * 3 + 2] = -3.6 + rand() * 5.2;
+      motePositions[i * 3 + 1] = -4.0 + rand() * 9.4;
+      motePositions[i * 3 + 2] = -3.6 + rand() * 5.0;
     }
     const moteGeo = new THREE.BufferGeometry();
-    moteGeo.setAttribute("position", new THREE.BufferAttribute(motePositions, 3));
+    moteGeo.setAttribute(
+      "position",
+      new THREE.BufferAttribute(motePositions, 3)
+    );
     disposables.push(moteGeo);
 
     const moteMat = new THREE.PointsMaterial({
-      size: 0.075,
-      map: haloTexture,
+      size: 0.085,
+      map: moteTexture,
       transparent: true,
-      opacity: 0.36,
+      opacity: 0.38,
       depthWrite: false,
       blending: THREE.AdditiveBlending,
-      color: new THREE.Color(0xffeaf2),
+      color: new THREE.Color(0xf7dfb8),
     });
     const motes = new THREE.Points(moteGeo, moteMat);
     scene.add(motes);
@@ -529,7 +600,7 @@ export function SakuraStage3D({ progressRef, atmosphere }: SakuraStage3DProps) {
 
     function onResize() {
       const w = window.innerWidth;
-      const h = window.innerHeight;
+      const h = Math.max(window.innerHeight, 1);
       camera.aspect = w / h;
       camera.updateProjectionMatrix();
       renderer.setSize(w, h);
@@ -541,23 +612,21 @@ export function SakuraStage3D({ progressRef, atmosphere }: SakuraStage3DProps) {
     window.addEventListener("pointermove", onPointerMove, { passive: true });
     window.addEventListener("resize", onResize);
 
-    const nightMoon = new THREE.Color(0xf8dce8);
-    const dawnMoon = new THREE.Color(0xf7cadb);
-    const nightAura = new THREE.Color(0xd284a6);
-    const dawnAura = new THREE.Color(0xeeaec6);
-    const nightPetalTint = new THREE.Color(0xf6dae6);
-    const dawnPetalTint = new THREE.Color(0xffedf4);
-    const nightMote = new THREE.Color(0xffeaf2);
-    const dawnMote = new THREE.Color(0xd87f9f);
+    const nightPetalTint = new THREE.Color(0xf7dde8);
+    const dawnPetalTint = new THREE.Color(0xffeff5);
+    const nightMote = new THREE.Color(0xf5dcba);
+    const dawnMote = new THREE.Color(0xc96c8e);
 
     let smoothP = clamp01(progressRef.current);
     let windGust = 0;
     let signedGust = 0;
+    let clickBreeze = 0;
+    let lastBreezeSeq = breezeRef.current.seq;
     let dawnBlend = atmosphereRef.current === "dawn" ? 1 : 0;
 
     const desiredPos = new THREE.Vector3();
     const desiredLook = new THREE.Vector3();
-    const currentLook = new THREE.Vector3(0, initCompact ? -0.15 : 0.08, 0);
+    const currentLook = new THREE.Vector3(0, initCompact ? -0.1 : 0.08, 0);
     const clock = new THREE.Clock();
     let rafId = 0;
 
@@ -567,25 +636,34 @@ export function SakuraStage3D({ progressRef, atmosphere }: SakuraStage3DProps) {
       const elapsed = prefersReducedMotion ? 1.5 : clock.elapsedTime;
 
       const targetDawn = atmosphereRef.current === "dawn" ? 1 : 0;
-      dawnBlend += (targetDawn - dawnBlend) * 0.09;
+      dawnBlend += (targetDawn - dawnBlend) * 0.085;
       const isDawn = targetDawn === 1;
+      const mode = routeModeRef.current;
 
-      // Smoothly fade in once both core tree plates finish loading
       if (loadedPlates >= 2) {
         stageFade = Math.min(1, stageFade + dt * 3.2);
       } else {
-        stageFade = Math.min(0.65, stageFade + dt * 0.8);
+        stageFade = Math.min(0.68, stageFade + dt * 0.85);
       }
 
-      // Smooth, silky scroll tracking + gentle petal breeze surge (NEVER jerky!)
+      // Check for interactive click breeze bursts
+      if (breezeRef.current.seq !== lastBreezeSeq) {
+        lastBreezeSeq = breezeRef.current.seq;
+        clickBreeze = Math.min(1.45, clickBreeze + 0.95);
+      }
+      clickBreeze *= Math.exp(-dt * 1.85);
+
       const targetP = clamp01(progressRef.current);
       const deltaP = targetP - smoothP;
       smoothP += deltaP * 0.085;
       const p = smoothP;
 
-      const rawGust = Math.min(1.1, Math.abs(deltaP) * 10.5);
-      windGust += (rawGust - windGust) * (rawGust > windGust ? 0.14 : 0.05);
-      const targetSigned = Math.max(-0.9, Math.min(0.9, deltaP * 10));
+      const rawGust = Math.min(1.2, Math.abs(deltaP) * 10.5 + clickBreeze * 0.85);
+      windGust += (rawGust - windGust) * (rawGust > windGust ? 0.16 : 0.05);
+      const targetSigned = Math.max(
+        -0.95,
+        Math.min(0.95, deltaP * 10 + clickBreeze * 0.45)
+      );
       signedGust += (targetSigned - signedGust) * 0.09;
 
       pointer.sx += (pointer.nx - pointer.sx) * 0.04;
@@ -599,137 +677,163 @@ export function SakuraStage3D({ progressRef, atmosphere }: SakuraStage3DProps) {
       const pBloom = smoothstep(0.0, 0.85, p);
 
       // =======================================================================
-      // 1. POISED, GROUNDED ANCIENT CHERRY TREE (ZERO AWKWARD ZOOMING OR WARPING!)
-      //    Stands stately & firmly rooted while blooming gracefully from
-      //    Early-Spring twigs into radiant full-bloom cherry clouds!
+      // 1. ROUTE-AWARE POISED CHERRY TREE COMPOSITION
       // =======================================================================
       const baseScale = isCompact
-        ? Math.max(0.88, Math.min(1.04, aspect * 2.05))
-        : Math.max(0.84, Math.min(0.96, aspect * 0.59));
+        ? Math.max(0.84, Math.min(0.98, aspect * 1.95))
+        : Math.max(0.86, Math.min(0.98, aspect * 0.6));
 
-      // Whisper-subtle 6% organic breathing presence only (no jarring magnification!)
-      const targetTreeScale = baseScale * lerp(1.0, isCompact ? 1.07 : 1.06, pBloom);
-      const targetTreeX = isCompact
-        ? lerp(0.42, 0.14, pBloom)
-        : lerp(-3.02, -2.25, pBloom);
-      const targetTreeY = isCompact
-        ? lerp(-0.52, -0.74, pBloom)
-        : lerp(-0.56, -0.76, pBloom);
+      let targetTreeX: number;
+      let targetTreeY: number;
+      let targetTreeScale: number;
 
-      treeMesh.position.x += (targetTreeX - treeMesh.position.x) * 0.08;
-      treeMesh.position.y += (targetTreeY - treeMesh.position.y) * 0.08;
+      if (isCompact) {
+        // Mobile Kakemono composition: canopy crowns upper half, seamless mist below
+        targetTreeX = lerp(0.18, 0.06, pBloom);
+        targetTreeY =
+          mode === "home"
+            ? lerp(0.46, -0.35, pBloom)
+            : mode === "about"
+              ? 0.36
+              : -0.25;
+        targetTreeScale = baseScale * lerp(0.96, 1.05, pBloom);
+      } else if (mode === "projects") {
+        // Calmly tucked to far left on Archive page so exhibition grid/index stays airy
+        targetTreeX = -3.45;
+        targetTreeY = -0.78;
+        targetTreeScale = baseScale * 0.96;
+      } else if (mode === "about") {
+        // Classic byōbu folding-screen framing on left half beside Colophon dossier
+        targetTreeX = -2.55;
+        targetTreeY = -0.58;
+        targetTreeScale = baseScale * 1.04;
+      } else {
+        targetTreeX = lerp(-3.12, -2.38, pBloom);
+        targetTreeY = lerp(-0.52, -0.74, pBloom);
+        targetTreeScale = baseScale * lerp(0.98, 1.05, pBloom);
+      }
+
+      treeMesh.position.x += (targetTreeX - treeMesh.position.x) * 0.065;
+      treeMesh.position.y += (targetTreeY - treeMesh.position.y) * 0.065;
       treeMesh.scale.setScalar(
-        treeMesh.scale.x + (targetTreeScale - treeMesh.scale.x) * 0.08
+        treeMesh.scale.x + (targetTreeScale - treeMesh.scale.x) * 0.065
       );
-      treeMesh.rotation.set(0, 0, 0);
 
       treeUniforms.uProgress.value = p;
       treeUniforms.uTime.value = elapsed;
+      treeUniforms.uBreeze.value = clickBreeze;
       treeUniforms.uDawnMix.value = dawnBlend;
       treeUniforms.uOpacity.value = stageFade;
 
       // =======================================================================
-      // 2. FOREGROUND OVERHANGING CHERRY BOUGHS — POISED STEADY ENTRANCE
-      //    0%: Offscreen above Hero -> glides gently & cleanly into top corners (no scale bloat!)
+      // 2. FOREGROUND OVERHANGING BOUGHS
       // =======================================================================
-      const overRightEnter = smoothstep(0.08, 0.52, p);
-      const overLeftEnter = smoothstep(0.24, 0.72, p);
+      const overRightEnter =
+        mode === "projects" ? 0.35 : smoothstep(0.12, 0.56, p);
+      const overLeftEnter =
+        mode === "projects" ? 0.25 : smoothstep(0.28, 0.76, p);
 
-      const orScale = isCompact ? 0.66 : 0.92;
+      const orScale = isCompact ? 0.62 : 0.88;
       overhangRight.scale.setScalar(orScale);
       overhangRight.position.set(
         isCompact
-          ? lerp(1.9, 0.42, overRightEnter) + pointer.sx * 0.16
-          : lerp(4.6, 2.35, overRightEnter) + pointer.sx * 0.2,
+          ? lerp(2.0, 0.55, overRightEnter) + pointer.sx * 0.14
+          : lerp(4.8, 2.55, overRightEnter) + pointer.sx * 0.18,
         isCompact
-          ? lerp(4.2, 2.18, overRightEnter) - pointer.sy * 0.1
-          : lerp(4.5, 2.02, overRightEnter) - pointer.sy * 0.12,
+          ? lerp(4.3, 2.32, overRightEnter) - pointer.sy * 0.09
+          : lerp(4.6, 2.15, overRightEnter) - pointer.sy * 0.11,
         1.8
       );
       overhangRightUniforms.uTime.value = elapsed;
+      overhangRightUniforms.uBreeze.value = clickBreeze;
       overhangRightUniforms.uDawnMix.value = dawnBlend;
       overhangRightUniforms.uProgress.value = p;
       overhangRightUniforms.uOpacity.value =
-        overRightEnter * stageFade * (isCompact ? 0.92 : 0.9);
+        overRightEnter * stageFade * (mode === "projects" ? 0.48 : 0.85);
 
-      const olScale = isCompact ? 0.56 : 0.8;
+      const olScale = isCompact ? 0.52 : 0.76;
       overhangLeft.scale.set(-olScale, olScale, 1);
       overhangLeft.position.set(
         isCompact
-          ? lerp(-2.2, -0.68, overLeftEnter) + pointer.sx * 0.12
-          : lerp(-4.9, -3.05, overLeftEnter) + pointer.sx * 0.16,
+          ? lerp(-2.2, -0.78, overLeftEnter) + pointer.sx * 0.1
+          : lerp(-5.0, -3.15, overLeftEnter) + pointer.sx * 0.15,
         isCompact
-          ? lerp(4.4, 2.38, overLeftEnter) - pointer.sy * 0.08
-          : lerp(4.7, 2.22, overLeftEnter) - pointer.sy * 0.1,
+          ? lerp(4.5, 2.5, overLeftEnter) - pointer.sy * 0.08
+          : lerp(4.8, 2.32, overLeftEnter) - pointer.sy * 0.09,
         1.4
       );
       overhangLeftUniforms.uTime.value = elapsed;
+      overhangLeftUniforms.uBreeze.value = clickBreeze;
       overhangLeftUniforms.uDawnMix.value = dawnBlend;
       overhangLeftUniforms.uProgress.value = p;
-      overhangLeftUniforms.uOpacity.value = overLeftEnter * stageFade * 0.82;
+      overhangLeftUniforms.uOpacity.value =
+        overLeftEnter * stageFade * (mode === "projects" ? 0.42 : 0.78);
 
       // =======================================================================
-      // 3. SERENE, POISED CAMERA (GENTLE 4% DEPTH BREATH, ZERO DIZZY ZOOMING!)
+      // 3. SERENE CAMERA & CELESTIAL ATMOSPHERE
       // =======================================================================
       const camX = isCompact ? 0 : lerp(0.1, 0.0, pBloom);
       const camY = isCompact
-        ? lerp(0.08, 0.24, pBloom)
-        : lerp(0.15, 0.28, pBloom);
+        ? lerp(0.06, 0.2, pBloom)
+        : lerp(0.14, 0.26, pBloom);
       const camZ = isCompact
-        ? lerp(10.2, 9.65, pBloom)
-        : lerp(10.0, 9.55, pBloom);
+        ? lerp(10.2, 9.7, pBloom)
+        : lerp(10.0, 9.6, pBloom);
 
       desiredPos.set(camX + pointer.sx * 0.14, camY - pointer.sy * 0.08, camZ);
       desiredLook.set(
         isCompact ? 0 : 0.04,
-        isCompact ? lerp(-0.15, 0.02, pBloom) : lerp(0.08, 0.18, pBloom),
+        isCompact ? lerp(-0.1, 0.04, pBloom) : lerp(0.08, 0.18, pBloom),
         0
       );
-      camera.position.lerp(desiredPos, 0.08);
-      currentLook.lerp(desiredLook, 0.08);
+      camera.position.lerp(desiredPos, 0.075);
+      currentLook.lerp(desiredLook, 0.075);
       camera.lookAt(currentLook);
 
-      // Rising Moon / Spring Glow Atmosphere
-      moonMat.color.lerp(isDawn ? dawnMoon : nightMoon, 0.09);
-      moonMat.opacity +=
-        ((isDawn ? lerp(0.28, 0.48, p) : lerp(0.38, 0.68, p)) -
-          moonMat.opacity) *
-        0.09;
-      const moonS = lerp(6.4, 8.6, p);
+      // Night moonlight & Kyoto lantern glow fade cleanly out in Dawn mode; Dawn sunrise blush fades in
+      const nightFactor = 1 - dawnBlend;
+      moonMat.opacity = nightFactor * lerp(0.32, 0.56, p) * stageFade;
+      const moonS = lerp(6.8, 8.8, p);
       moonSprite.scale.set(moonS, moonS, 1);
       moonSprite.position.set(
-        lerp(-2.4, -1.2, p) + pointer.sx * 0.12,
-        lerp(1.35, 2.15, p) - pointer.sy * 0.08,
-        -5.2
+        lerp(-2.5, -1.4, p) + pointer.sx * 0.12,
+        lerp(1.4, 2.1, p) - pointer.sy * 0.08,
+        -5.4
       );
 
-      canopyAuraMat.color.lerp(isDawn ? dawnAura : nightAura, 0.09);
-      canopyAuraMat.opacity +=
-        ((isDawn ? lerp(0.22, 0.44, p) : lerp(0.22, 0.46, p)) -
-          canopyAuraMat.opacity) *
-        0.09;
-      canopyAura.position.set(lerp(-2.0, -0.9, p), lerp(0.55, 1.15, p), -4.4);
-      const auraS = lerp(10.5, 14.5, p);
-      canopyAura.scale.set(auraS, auraS * 0.84, 1);
+      lanternMat.opacity = nightFactor * lerp(0.24, 0.38, p) * stageFade;
+      lanternSprite.position.set(
+        lerp(-2.6, -2.0, p),
+        lerp(-1.5, -1.1, p),
+        -4.6
+      );
+
+      dawnMistMat.opacity = dawnBlend * lerp(0.34, 0.52, p) * stageFade;
+      dawnMistSprite.position.set(
+        lerp(-2.2, -1.4, p) + pointer.sx * 0.1,
+        lerp(0.6, 1.1, p),
+        -5.0
+      );
 
       // =======================================================================
-      // 4. 185 PHOTOGRAPHIC 3D TUMBLING SAKURA PETALS + RISING LIGHT MOTES
+      // 4. 3D TUMBLING SAKURA PETALS + LANTERN DUST MOTES
       // =======================================================================
       petalMat.color.lerp(isDawn ? dawnPetalTint : nightPetalTint, 0.09);
       moteMat.color.lerp(isDawn ? dawnMote : nightMote, 0.09);
       moteMat.opacity +=
-        ((isDawn ? lerp(0.22, 0.42, p) : lerp(0.3, 0.64, p)) -
+        ((isDawn ? lerp(0.14, 0.28, p) : lerp(0.32, 0.62, p)) -
           moteMat.opacity) *
         0.09;
 
       const driftIntensity = clamp01(
-        lerp(0.14, 1.0, smoothstep(0.04, 0.84, p)) + windGust * 0.22
+        lerp(0.18, 1.0, smoothstep(0.02, 0.84, p)) +
+          windGust * 0.25 +
+          clickBreeze * 0.35
       );
       const windStep = prefersReducedMotion
         ? 0
-        : dt * (0.52 + driftIntensity * 0.85 + windGust * 1.15);
-      const spanX = isCompact ? 3.1 : 8.0;
-      const scaleBoost = isCompact ? 1.02 : 1.0;
+        : dt * (0.5 + driftIntensity * 0.85 + windGust * 1.1 + clickBreeze * 1.2);
+      const spanX = isCompact ? 3.2 : 8.2;
 
       for (let i = 0; i < PETAL_COUNT; i += 1) {
         const pt = petals[i];
@@ -751,7 +855,7 @@ export function SakuraStage3D({ progressRef, atmosphere }: SakuraStage3DProps) {
           pt.x = -spanX + Math.random() * (spanX * 1.85);
           pt.y = 3.8 + Math.random() * 2.0;
           pt.z =
-            i % 3 === 0 ? 1.1 + Math.random() * 2.0 : -2.6 + Math.random() * 3.4;
+            i % 3 === 0 ? 1.1 + Math.random() * 1.9 : -2.6 + Math.random() * 3.4;
         }
 
         const threshold = i / PETAL_COUNT;
@@ -762,14 +866,14 @@ export function SakuraStage3D({ progressRef, atmosphere }: SakuraStage3DProps) {
         );
         dummy.position.set(pt.x, pt.y, pt.z);
         dummy.rotation.set(pt.rx, pt.ry, pt.rz);
-        dummy.scale.setScalar(pt.scale * scaleBoost * reveal);
+        dummy.scale.setScalar(pt.scale * reveal);
         dummy.updateMatrix();
         petalMesh.setMatrixAt(i, dummy.matrix);
       }
       petalMesh.instanceMatrix.needsUpdate = true;
 
-      motes.rotation.y = elapsed * 0.018 + p * 0.48;
-      motes.position.y = Math.sin(elapsed * 0.44) * 0.15 + p * 1.25;
+      motes.rotation.y = elapsed * 0.016 + p * 0.42;
+      motes.position.y = Math.sin(elapsed * 0.42) * 0.14 + p * 1.1;
 
       renderer.render(scene, camera);
     }
@@ -789,14 +893,15 @@ export function SakuraStage3D({ progressRef, atmosphere }: SakuraStage3DProps) {
       petalMat.dispose();
       moteMat.dispose();
       moonMat.dispose();
-      canopyAuraMat.dispose();
+      lanternMat.dispose();
+      dawnMistMat.dispose();
       renderer.dispose();
 
       if (renderer.domElement.parentNode === container) {
         container.removeChild(renderer.domElement);
       }
     };
-  }, [progressRef]);
+  }, [progressRef, breezeRef]);
 
   return (
     <div

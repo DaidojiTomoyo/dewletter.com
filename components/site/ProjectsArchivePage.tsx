@@ -1,16 +1,17 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { motion } from "motion/react";
-import { ArrowLeft, ArrowUpRight } from "lucide-react";
-import { SakuraStage3D } from "@/components/scene/SakuraStage3D";
-import { SakuraForegroundPetals } from "@/components/scene/SakuraForegroundPetals";
+import { ArrowLeft, ArrowUpRight, LayoutGrid, List } from "lucide-react";
 import { SiteHeader } from "@/components/site/SiteHeader";
 import { SiteFooter } from "@/components/site/SiteFooter";
-import { KineticIndexShowcase } from "@/components/site/projects/KineticIndexShowcase";
-import { useAtmosphere } from "@/components/site/useAtmosphere";
+import {
+  KineticIndexShowcase,
+  type ArchiveViewMode,
+} from "@/components/site/projects/KineticIndexShowcase";
+import { useSiteExperience } from "@/components/site/SiteExperienceContext";
 import {
   persistLocaleCookie,
   type Locale,
@@ -33,12 +34,11 @@ export function ProjectsArchivePage({
   dict,
 }: ProjectsArchivePageProps) {
   const router = useRouter();
-  const { atmosphere, handleAtmosphereToggle } = useAtmosphere();
+  const { atmosphere, setAtmosphere } = useSiteExperience();
   const [filter, setFilter] = useState<FilterKey>("all");
+  const [viewMode, setViewMode] = useState<ArchiveViewMode>("index");
   const [isScrolled, setIsScrolled] = useState(false);
   const [mobileNavHidden, setMobileNavHidden] = useState(false);
-
-  const progressRef = useRef<number>(0.84);
 
   const allWorks = useMemo(() => getAllWorks(dict), [dict]);
   const copy = dict.projects;
@@ -78,15 +78,7 @@ export function ProjectsArchivePage({
 
     function updateFromScroll() {
       const currentY = window.scrollY;
-      const vh = Math.max(1, window.innerHeight);
-      const maxScroll = Math.max(
-        1,
-        document.documentElement.scrollHeight - vh
-      );
-      const docRatio = Math.max(0, Math.min(1, currentY / maxScroll));
-      progressRef.current = 0.82 + docRatio * 0.14;
-
-      const scrolledNow = currentY > 8;
+      const scrolledNow = currentY > 24;
       setIsScrolled((prev) => (prev === scrolledNow ? prev : scrolledNow));
 
       if (idleTimer !== null) {
@@ -105,36 +97,16 @@ export function ProjectsArchivePage({
 
     updateFromScroll();
     window.addEventListener("scroll", updateFromScroll, { passive: true });
-    window.addEventListener("resize", updateFromScroll, { passive: true });
     return () => {
       if (idleTimer !== null) {
         window.clearTimeout(idleTimer);
       }
       window.removeEventListener("scroll", updateFromScroll);
-      window.removeEventListener("resize", updateFromScroll);
     };
   }, []);
 
   return (
-    <div className="relative flex min-h-dvh flex-col bg-stage text-fg transition-colors duration-500">
-      {/* Ambient Full-Bloom Sakura Stage + Soft Silk Petals */}
-      <SakuraStage3D progressRef={progressRef} atmosphere={atmosphere} />
-      <SakuraForegroundPetals
-        progressRef={progressRef}
-        atmosphere={atmosphere}
-      />
-
-      {/* Atmospheric Vignette & Silk Grain */}
-      <div
-        aria-hidden="true"
-        className="sakura-vignette pointer-events-none fixed inset-0 z-10"
-      />
-      <div
-        aria-hidden="true"
-        className="silk-grain pointer-events-none fixed inset-0 z-10"
-      />
-
-      {/* Pure Page Navigation Header */}
+    <div className="relative flex min-h-dvh flex-col">
       <SiteHeader
         locale={locale}
         dict={dict}
@@ -143,68 +115,61 @@ export function ProjectsArchivePage({
         worksCount={allWorks.length}
         isScrolled={isScrolled}
         mobileNavHidden={mobileNavHidden}
-        onAtmosphereToggle={handleAtmosphereToggle}
+        onAtmosphereToggle={setAtmosphere}
         onLocaleSwitch={handleLocaleSwitch}
       />
 
-      {/* Dedicated All Works Editorial Content */}
-      <div className="relative z-20 flex flex-1 flex-col">
-        <main className="flex-1 px-5 pt-32 pb-28 sm:px-9 sm:pt-44 sm:pb-36 lg:px-14">
-          <div className="mx-auto max-w-[1220px]">
-            {/* Back Link + Monumental Masked Title + Architectural Underline Filter Bar */}
-            <div className="pb-12 sm:pb-16">
-              <motion.div
-                initial={{ opacity: 0, y: 10 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.6, ease: LUXURY_EASE }}
+      <main className="flex-1 px-5 pt-28 pb-24 sm:px-9 sm:pt-36 sm:pb-32 lg:px-14">
+        <div className="mx-auto max-w-[1240px]">
+          {/* Masthead */}
+          <div className="relative pb-10 sm:pb-12">
+            <div
+              aria-hidden="true"
+              className="editorial-calm-veil pointer-events-none absolute -inset-x-10 -inset-y-6 -z-10"
+            />
+
+            <motion.div
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.55, ease: LUXURY_EASE }}
+            >
+              <Link
+                href={`/${locale}`}
+                className="editorial-link group inline-flex items-center gap-2 text-xs tracking-[0.1em] text-fg-soft transition-colors hover:text-fg"
               >
-                <Link
-                  href={`/${locale}`}
-                  className="editorial-link group inline-flex items-center gap-2 text-xs tracking-[0.12em] text-fg-soft transition-colors hover:text-fg"
-                >
-                  <ArrowLeft className="h-3.5 w-3.5 text-accent transition-transform duration-300 group-hover:-translate-x-1" />
-                  <span>{copy.backHome}</span>
-                </Link>
-              </motion.div>
+                <ArrowLeft className="h-3.5 w-3.5 text-accent transition-transform duration-300 group-hover:-translate-x-1" />
+                <span>{copy.backHome}</span>
+              </Link>
+            </motion.div>
 
-              <div className="relative mt-7 flex flex-col gap-7 md:flex-row md:items-end md:justify-between">
-                <div className="relative flex items-baseline gap-4">
-                  <div
-                    aria-hidden="true"
-                    className="editorial-scrim pointer-events-none absolute -inset-x-12 -inset-y-8 -z-10"
-                  />
-                  <div className="overflow-hidden py-1">
-                    <motion.h1
-                      initial={{ y: "105%", opacity: 0 }}
-                      animate={{ y: "0%", opacity: 1 }}
-                      transition={{
-                        duration: 0.85,
-                        delay: 0.05,
-                        ease: LUXURY_EASE,
-                      }}
-                      className="font-display sakura-title sakura-title-drop text-5xl font-medium tracking-[-0.025em] sm:text-6xl lg:text-[72px]"
-                    >
-                      {copy.archiveTitle}
-                    </motion.h1>
-                  </div>
-                  <motion.span
-                    initial={{ opacity: 0 }}
-                    animate={{ opacity: 1 }}
-                    transition={{ duration: 0.6, delay: 0.2 }}
-                    className="tabular-mono kinetic-text-glow text-sm font-medium tracking-[0.18em] text-accent sm:text-base"
+            <div className="mt-6 flex flex-col justify-between gap-7 border-b border-line pb-7 md:flex-row md:items-end">
+              <div className="flex items-baseline gap-4">
+                <div className="overflow-hidden py-1">
+                  <motion.h1
+                    initial={{ y: "105%", opacity: 0 }}
+                    animate={{ y: "0%", opacity: 1 }}
+                    transition={{
+                      duration: 0.8,
+                      delay: 0.04,
+                      ease: LUXURY_EASE,
+                    }}
+                    className="font-display sakura-title text-4xl font-medium tracking-[-0.025em] sm:text-6xl lg:text-[64px]"
                   >
-                    ({String(filteredWorks.length).padStart(2, "0")})
-                  </motion.span>
+                    {copy.archiveTitle}
+                  </motion.h1>
                 </div>
+                <span className="font-accent text-2xl italic text-gold sm:text-3xl">
+                  ({String(filteredWorks.length).padStart(2, "0")})
+                </span>
+              </div>
 
-                {/* Minimal Architectural Underline Filter Tabs */}
-                <motion.div
-                  initial={{ opacity: 0, y: 10 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ duration: 0.65, delay: 0.12, ease: LUXURY_EASE }}
+              {/* Filter Tabs + View Switcher */}
+              <div className="flex flex-wrap items-center justify-between gap-4 md:justify-end">
+                <div
                   role="tablist"
                   aria-label="Filter projects"
-                  className="inline-flex flex-wrap items-center gap-6 self-start border-b border-line pb-2 sm:gap-8 md:self-auto"
+                  data-no-breeze
+                  className="inline-flex flex-wrap items-center gap-5 sm:gap-6"
                 >
                   {filterTabs.map((tab) => {
                     const selected = filter === tab.id;
@@ -215,14 +180,14 @@ export function ProjectsArchivePage({
                         role="tab"
                         aria-selected={selected}
                         onClick={() => setFilter(tab.id)}
-                        className={`relative inline-flex cursor-pointer items-baseline gap-1.5 pb-1 text-xs tracking-[0.08em] transition-colors sm:text-[13px] ${
+                        className={`relative inline-flex cursor-pointer items-baseline gap-1.5 pb-1.5 text-xs tracking-[0.06em] transition-colors sm:text-[13px] ${
                           selected
                             ? "font-medium text-fg"
                             : "text-fg-muted hover:text-fg-soft"
                         }`}
                       >
-                        <span className="kinetic-text-glow">{tab.label}</span>
-                        <span className="tabular-mono text-[10px] text-accent/85">
+                        <span>{tab.label}</span>
+                        <span className="font-accent text-xs italic text-gold">
                           {String(tab.count).padStart(2, "0")}
                         </span>
                         {selected ? (
@@ -233,52 +198,79 @@ export function ProjectsArchivePage({
                               stiffness: 380,
                               damping: 32,
                             }}
-                            className="absolute inset-x-0 -bottom-[9px] h-[1.5px] bg-accent"
+                            className="absolute inset-x-0 bottom-0 h-[1.5px] bg-accent"
                           />
                         ) : null}
                       </button>
                     );
                   })}
-                </motion.div>
+                </div>
+
+                {/* Desktop View Switcher */}
+                <div
+                  role="group"
+                  aria-label="View mode"
+                  data-no-breeze
+                  className="atelier-pill hidden items-center rounded-full p-0.5 text-[11px] sm:inline-flex"
+                >
+                  <button
+                    type="button"
+                    aria-pressed={viewMode === "index"}
+                    onClick={() => setViewMode("index")}
+                    className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full px-3 py-1 transition-colors ${
+                      viewMode === "index"
+                        ? "bg-cta font-medium text-cta-fg"
+                        : "text-fg-muted hover:text-fg"
+                    }`}
+                  >
+                    <List className="h-3.5 w-3.5" />
+                    <span>{copy.viewIndex}</span>
+                  </button>
+                  <button
+                    type="button"
+                    aria-pressed={viewMode === "gallery"}
+                    onClick={() => setViewMode("gallery")}
+                    className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full px-3 py-1 transition-colors ${
+                      viewMode === "gallery"
+                        ? "bg-cta font-medium text-cta-fg"
+                        : "text-fg-muted hover:text-fg"
+                    }`}
+                  >
+                    <LayoutGrid className="h-3.5 w-3.5" />
+                    <span>{copy.viewGallery}</span>
+                  </button>
+                </div>
               </div>
             </div>
-
-            {/* Unboxed Filmstrip Editorial Directory */}
-            <motion.div
-              initial={{ opacity: 0, y: 16 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{
-                duration: 0.7,
-                delay: 0.14,
-                ease: LUXURY_EASE,
-              }}
-            >
-              <KineticIndexShowcase dict={dict} works={filteredWorks} />
-            </motion.div>
-
-            {/* Quiet Understated GitHub Editorial Link */}
-            <div className="mt-10 flex justify-end">
-              <a
-                href={SITE.githubUrl}
-                target="_blank"
-                rel="noreferrer"
-                className="editorial-link kinetic-text-glow group inline-flex items-center gap-1.5 text-xs tracking-[0.08em] text-fg-soft transition-colors hover:text-fg"
-              >
-                <span>{copy.moreOnGithub}</span>
-                <ArrowUpRight className="h-3.5 w-3.5 text-accent transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
-              </a>
-            </div>
           </div>
-        </main>
 
-        <SiteFooter
-          locale={locale}
-          dict={dict}
-          atmosphere={atmosphere}
-          onAtmosphereToggle={handleAtmosphereToggle}
-          onLocaleSwitch={handleLocaleSwitch}
-        />
-      </div>
+          <KineticIndexShowcase
+            dict={dict}
+            works={filteredWorks}
+            viewMode={viewMode}
+          />
+
+          <div className="mt-10 flex justify-end">
+            <a
+              href={SITE.githubUrl}
+              target="_blank"
+              rel="noreferrer"
+              className="editorial-link group inline-flex items-center gap-1.5 text-xs tracking-[0.08em] text-fg-soft transition-colors hover:text-fg"
+            >
+              <span>{copy.moreOnGithub}</span>
+              <ArrowUpRight className="h-3.5 w-3.5 text-gold transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+            </a>
+          </div>
+        </div>
+      </main>
+
+      <SiteFooter
+        locale={locale}
+        dict={dict}
+        atmosphere={atmosphere}
+        onAtmosphereToggle={setAtmosphere}
+        onLocaleSwitch={handleLocaleSwitch}
+      />
     </div>
   );
 }

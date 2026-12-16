@@ -21,8 +21,6 @@ export interface WorkItem {
 
 /**
  * Single source of truth for all published works on dewletter.com.
- * - `featured: true` works unfold sequentially as staggered Portal Chapters on the homepage.
- * - All works appear in the dedicated `/[lang]/projects` kinetic directory with category filters.
  */
 export function getAllWorks(dict: SiteDictionary): WorkItem[] {
   const copy = dict.projects.works;
