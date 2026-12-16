@@ -1,230 +1,139 @@
 "use client";
 
-import { useRef } from "react";
-import { motion, useScroll, useTransform } from "motion/react";
-import { ArrowUpRight } from "lucide-react";
-import { SakuraGlassCard } from "@/components/scene/SakuraGlassCard";
-import { SakuraMark } from "@/components/site/SakuraMark";
-import type { SiteDictionary } from "@/lib/i18n";
-import { SITE } from "@/lib/site";
+import { useMemo } from "react";
+import Link from "next/link";
+import { motion } from "motion/react";
+import { ArrowRight } from "lucide-react";
+import { MagneticButton } from "@/components/site/MagneticButton";
+import { FeaturedCinemaChapter } from "@/components/site/projects/FeaturedCinemaChapter";
+import type { Locale, SiteDictionary } from "@/lib/i18n";
+import { getAllWorks, getFeaturedWorks } from "@/lib/works";
 
-const REVEAL_VIEWPORT = { once: false, amount: 0.14 } as const;
-const REVEAL_TRANSITION = {
-  duration: 0.65,
-  ease: [0.22, 1, 0.36, 1] as const,
-};
+const REVEAL_VIEWPORT = { once: true, amount: 0.16 } as const;
+const LUXURY_EASE = [0.16, 1, 0.3, 1] as const;
 
-export function ProjectsSection({ dict }: { dict: SiteDictionary }) {
+export function ProjectsSection({
+  locale,
+  dict,
+}: {
+  locale: Locale;
+  dict: SiteDictionary;
+}) {
   const copy = dict.projects;
-  const sectionRef = useRef<HTMLElement>(null);
-  const { scrollYProgress } = useScroll({
-    target: sectionRef,
-    offset: ["start end", "end start"],
-  });
-  const flagshipY = useTransform(scrollYProgress, [0, 1], [32, -26]);
-  const slotY = useTransform(scrollYProgress, [0, 1], [52, -38]);
+  const featuredWorks = useMemo(() => getFeaturedWorks(dict), [dict]);
+  const totalCount = useMemo(() => getAllWorks(dict).length, [dict]);
+  const paddedCount = String(totalCount).padStart(2, "0");
 
   return (
     <section
-      ref={sectionRef}
-      id="projects"
-      className="scroll-mt-24 px-5 py-36 sm:px-8 sm:py-48 lg:px-14"
+      id="featured"
+      className="px-5 py-24 sm:px-9 sm:py-32 lg:px-14"
     >
-      <div className="mx-auto max-w-[1160px]">
+      <div className="mx-auto max-w-[1220px]">
+        {/* Architectural Hairline Section Header */}
         <motion.div
-          initial={{ opacity: 0, y: 18 }}
+          initial={{ opacity: 0, y: 16 }}
           whileInView={{ opacity: 1, y: 0 }}
           viewport={REVEAL_VIEWPORT}
-          transition={REVEAL_TRANSITION}
-          className="flex items-center justify-between gap-4 pb-8"
+          transition={{ duration: 0.7, ease: LUXURY_EASE }}
+          className="relative flex items-end justify-between gap-6 border-b border-line pb-5"
         >
-          <div className="sakura-pill inline-flex items-center rounded-full px-5 py-2">
-            <h2 className="font-display sakura-title text-2xl font-medium sm:text-3xl">
+          <div
+            aria-hidden="true"
+            className="editorial-scrim pointer-events-none absolute -inset-x-10 -inset-y-6 -z-10"
+          />
+          <div className="flex items-baseline gap-4">
+            <h2 className="font-display sakura-title sakura-title-drop text-3xl font-medium tracking-[-0.015em] sm:text-4xl">
               {copy.title}
             </h2>
+            <span className="tabular-mono text-xs tracking-[0.18em] text-accent">
+              ({paddedCount})
+            </span>
           </div>
 
-          <a
-            href={SITE.githubUrl}
-            target="_blank"
-            rel="noreferrer"
-            className="sakura-pill group inline-flex shrink-0 items-center gap-1.5 rounded-full px-4 py-1.5 text-xs font-medium text-fg transition-colors hover:border-accent-border hover:text-accent"
+          <Link
+            href={`/${locale}/projects`}
+            className="editorial-link kinetic-text-glow group inline-flex items-center gap-1.5 text-xs font-medium tracking-[0.08em] text-fg-soft transition-colors hover:text-fg"
           >
-            <span>{copy.allOnGithub}</span>
-            <ArrowUpRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
-          </a>
+            <span>{copy.allWorks}</span>
+            <ArrowRight className="h-3.5 w-3.5 text-accent transition-transform duration-300 group-hover:translate-x-1" />
+          </Link>
         </motion.div>
 
-        <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-          {/* Real Flagship Repository Card */}
-          <motion.div
-            initial={{ opacity: 0, scale: 0.96 }}
-            whileInView={{ opacity: 1, scale: 1 }}
-            viewport={REVEAL_VIEWPORT}
-            transition={REVEAL_TRANSITION}
-            style={{ y: flagshipY }}
-            className="will-change-transform lg:col-span-7"
+        {/* Widescreen 16:9 Cinema Featured Chapters Separated by Unhurried Sakura Breathing Space */}
+        <div className="mt-10 sm:mt-14">
+          {featuredWorks.map((work, idx) => (
+            <div key={work.id}>
+              {idx > 0 ? (
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none h-[16vh] w-full sm:h-[24vh]"
+                />
+              ) : null}
+              <FeaturedCinemaChapter
+                dict={dict}
+                work={work}
+                index={idx}
+                total={featuredWorks.length}
+              />
+            </div>
+          ))}
+        </div>
+
+        {/* Precision Calibrated Scale Ruler (Yehor Herasymenko '26 motif) */}
+        <div
+          aria-hidden="true"
+          className="tabular-mono mt-16 flex items-center justify-center gap-4 text-[10px] tracking-[0.2em] text-fg-muted sm:mt-24"
+        >
+          <span>01</span>
+          <div className="flex items-center gap-2.5">
+            {Array.from({ length: 11 }).map((_, idx) => (
+              <span
+                key={idx}
+                className={`block w-px ${
+                  idx === 0 || idx === 5 || idx === 10
+                    ? "h-3.5 bg-accent/80"
+                    : "h-2 bg-line-strong"
+                }`}
+              />
+            ))}
+          </div>
+          <span>{paddedCount}</span>
+        </div>
+
+        {/* MONUMENTAL FULL-WIDTH ARCHIVE PORTAL -> `/[lang]/projects` */}
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={REVEAL_VIEWPORT}
+          transition={{ duration: 0.75, ease: LUXURY_EASE }}
+          className="mt-10 sm:mt-14"
+        >
+          <Link
+            href={`/${locale}/projects`}
+            data-cursor-label="ARCHIVE →"
+            className="editorial-band-veil group relative flex flex-col items-start justify-between gap-6 border-y border-line px-4 py-10 transition-colors duration-500 hover:border-accent-border sm:flex-row sm:items-center sm:px-8 sm:py-14"
           >
-            <SakuraGlassCard className="flex h-full flex-col justify-between p-6 sm:p-8">
-              <div>
-                <div className="flex items-center justify-between gap-3">
-                  <span className="tabular-mono inline-flex items-center gap-2 text-[10px] tracking-[0.14em] text-accent">
-                    <span className="h-1.5 w-1.5 rounded-full bg-accent" />
-                    {copy.repoStatus}
-                  </span>
-                  <span className="tabular-mono text-[11px] text-fg-muted">
-                    {SITE.year}
-                  </span>
-                </div>
+            <span
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0 origin-center scale-y-0 bg-accent-soft transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-y-100"
+            />
 
-                <div className="mt-5 flex items-center gap-3">
-                  <span className="sakura-pill flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl text-accent">
-                    <SakuraMark className="h-5 w-5" />
-                  </span>
-                  <div className="min-w-0">
-                    <h3 className="font-display text-2xl font-medium text-fg sm:text-3xl">
-                      {SITE.domain}
-                    </h3>
-                    <div className="tabular-mono truncate text-xs text-fg-muted">
-                      {SITE.repoFullName}
-                    </div>
-                  </div>
-                </div>
-
-                <p className="mt-4 text-sm text-fg-soft">{copy.repoDesc}</p>
-              </div>
-
-              <div className="mt-7 flex flex-wrap items-center justify-between gap-4 border-t border-line pt-5">
-                <div className="flex flex-wrap gap-1.5">
-                  {["Next.js", "Three.js", "Cloudflare"].map((tech) => (
-                    <span
-                      key={tech}
-                      className="tabular-mono rounded-full border border-line bg-accent-soft px-2.5 py-0.5 text-[10px] text-fg-soft"
-                    >
-                      {tech}
-                    </span>
-                  ))}
-                </div>
-
-                <a
-                  href={SITE.repoUrl}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="group inline-flex items-center gap-1.5 rounded-full bg-cta px-4 py-2 text-xs font-medium text-cta-fg transition-colors hover:bg-cta-hover"
-                >
-                  <span>{copy.viewSource}</span>
-                  <ArrowUpRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
-                </a>
-              </div>
-            </SakuraGlassCard>
-          </motion.div>
-
-          {/* Quiet Extensible Slot for Future Projects */}
-          <motion.div
-            initial={{ opacity: 0, scale: 0.96 }}
-            whileInView={{ opacity: 1, scale: 1 }}
-            viewport={REVEAL_VIEWPORT}
-            transition={{ ...REVEAL_TRANSITION, delay: 0.08 }}
-            style={{ y: slotY }}
-            className="will-change-transform lg:col-span-5"
-          >
-            <div
-              className="flex h-full min-h-[210px] flex-col items-center justify-center rounded-[24px] border border-dashed border-line-strong/70 p-6 backdrop-blur-md"
-              style={{ backgroundColor: "var(--bg-panel-inner)" }}
-            >
-              <span className="tabular-mono text-xs tracking-[0.18em] text-fg-muted">
-                {copy.upcomingLabel}
+            <div className="relative z-10 flex items-baseline gap-4 sm:gap-6">
+              <span className="font-display sakura-title sakura-title-drop text-4xl font-medium tracking-[-0.02em] transition-transform duration-500 ease-out group-hover:translate-x-3 sm:text-6xl lg:text-[64px]">
+                {copy.viewAllCta}
+              </span>
+              <span className="tabular-mono text-sm tracking-[0.16em] text-accent sm:text-base">
+                ({paddedCount})
               </span>
             </div>
-          </motion.div>
-        </div>
-      </div>
-    </section>
-  );
-}
 
-export function AboutSection({ dict }: { dict: SiteDictionary }) {
-  const copy = dict.about;
-  const sectionRef = useRef<HTMLElement>(null);
-  const { scrollYProgress } = useScroll({
-    target: sectionRef,
-    offset: ["start end", "end start"],
-  });
-  const cardY = useTransform(scrollYProgress, [0, 1], [38, -28]);
-
-  return (
-    <section
-      ref={sectionRef}
-      id="about"
-      className="scroll-mt-24 px-5 py-36 sm:px-8 sm:py-48 lg:px-14"
-    >
-      <div className="mx-auto flex max-w-[1160px] md:justify-end">
-        <motion.div
-          initial={{ opacity: 0, scale: 0.96 }}
-          whileInView={{ opacity: 1, scale: 1 }}
-          viewport={REVEAL_VIEWPORT}
-          transition={REVEAL_TRANSITION}
-          style={{ y: cardY }}
-          className="w-full max-w-[520px] will-change-transform"
-        >
-          <SakuraGlassCard className="p-6 sm:p-8">
-            <div className="flex items-center justify-between gap-2">
-              <h2 className="font-display sakura-title text-3xl font-medium">
-                {copy.title}
-              </h2>
-              <SakuraMark className="h-4 w-4 text-accent" />
-            </div>
-
-            <dl className="mt-6 divide-y divide-line border-y border-line text-xs sm:text-sm">
-              <div className="flex items-center justify-between gap-4 py-3">
-                <dt className="tabular-mono text-[10px] uppercase tracking-[0.12em] text-fg-muted">
-                  {copy.labels.name}
-                </dt>
-                <dd className="text-fg">{SITE.name}</dd>
-              </div>
-
-              <div className="flex items-center justify-between gap-4 py-3">
-                <dt className="tabular-mono text-[10px] uppercase tracking-[0.12em] text-fg-muted">
-                  {copy.labels.domain}
-                </dt>
-                <dd className="tabular-mono text-fg">{SITE.domain}</dd>
-              </div>
-
-              <div className="flex items-center justify-between gap-4 py-3">
-                <dt className="tabular-mono text-[10px] uppercase tracking-[0.12em] text-fg-muted">
-                  {copy.labels.github}
-                </dt>
-                <dd>
-                  <a
-                    href={SITE.githubUrl}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="tabular-mono inline-flex items-center gap-1 text-accent hover:underline"
-                  >
-                    <span>@{SITE.githubHandle}</span>
-                    <ArrowUpRight className="h-3.5 w-3.5" />
-                  </a>
-                </dd>
-              </div>
-
-              <div className="flex items-center justify-between gap-4 py-3">
-                <dt className="tabular-mono text-[10px] uppercase tracking-[0.12em] text-fg-muted">
-                  {copy.labels.repo}
-                </dt>
-                <dd>
-                  <a
-                    href={SITE.repoUrl}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="tabular-mono inline-flex items-center gap-1 text-fg-soft transition-colors hover:text-accent"
-                  >
-                    <span>{SITE.repoFullName}</span>
-                    <ArrowUpRight className="h-3.5 w-3.5" />
-                  </a>
-                </dd>
-              </div>
-            </dl>
-          </SakuraGlassCard>
+            <MagneticButton strength={0.25} className="relative z-10 shrink-0">
+              <span className="flex h-14 w-14 items-center justify-center rounded-full border border-accent-border bg-accent-soft text-accent transition-all duration-400 group-hover:scale-110 group-hover:bg-cta group-hover:text-cta-fg sm:h-16 sm:w-16">
+                <ArrowRight className="h-5 w-5 transition-transform duration-300 group-hover:translate-x-1" />
+              </span>
+            </MagneticButton>
+          </Link>
         </motion.div>
       </div>
     </section>

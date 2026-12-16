@@ -8,6 +8,8 @@ import {
   Instrument_Serif,
 } from "next/font/google";
 import "@/app/globals.css";
+import { SmoothScrollProvider } from "@/components/site/SmoothScrollProvider";
+import { MagneticCursor } from "@/components/site/MagneticCursor";
 import { getDictionary, isLocale, LOCALES } from "@/lib/i18n";
 import { SITE } from "@/lib/site";
 
@@ -87,9 +89,15 @@ export default async function LocaleLayout({
   return (
     <html
       lang={lang}
+      suppressHydrationWarning
       className={`${cormorant.variable} ${instrumentSerif.variable} ${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
-      <body className="min-h-full">{children}</body>
+      <body className="min-h-full">
+        <SmoothScrollProvider>
+          <MagneticCursor />
+          {children}
+        </SmoothScrollProvider>
+      </body>
     </html>
   );
 }

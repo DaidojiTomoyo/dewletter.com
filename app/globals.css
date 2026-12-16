@@ -16,6 +16,9 @@
   --bg-panel-top: rgba(13, 15, 25, 0.84);
   --bg-panel-bottom: rgba(9, 11, 19, 0.9);
   --bg-panel-inner: rgba(9, 11, 19, 0.66);
+  --bg-kinetic-band: rgba(11, 13, 21, 0.58);
+  --bg-editorial-scrim: rgba(11, 13, 21, 0.72);
+  --bg-editorial-scrim-mid: rgba(11, 13, 21, 0.42);
   --bg-pill: rgba(16, 18, 30, 0.84);
 
   --fg-primary: #f7f3f5;
@@ -58,6 +61,9 @@
   --bg-panel-top: rgba(255, 253, 251, 0.86);
   --bg-panel-bottom: rgba(250, 246, 243, 0.92);
   --bg-panel-inner: rgba(244, 238, 234, 0.76);
+  --bg-kinetic-band: rgba(255, 252, 250, 0.74);
+  --bg-editorial-scrim: rgba(246, 242, 238, 0.84);
+  --bg-editorial-scrim-mid: rgba(246, 242, 238, 0.52);
   --bg-pill: rgba(255, 252, 250, 0.9);
 
   --fg-primary: #201a1d;
@@ -116,7 +122,6 @@ html {
   background-color: var(--bg-stage);
   color: var(--fg-primary);
   text-autospace: normal;
-  scroll-behavior: smooth;
 }
 
 html:lang(zh) {
@@ -311,6 +316,99 @@ body {
     var(--accent-soft) 0%,
     transparent 70%
   );
+}
+
+/* Winter starlight snow motes drifting around the Christmas Portal */
+@keyframes portal-snow-drift {
+  0% {
+    transform: translate3d(0, -8px, 0) scale(0.8);
+    opacity: 0;
+  }
+  20% {
+    opacity: 0.9;
+  }
+  80% {
+    opacity: 0.7;
+  }
+  100% {
+    transform: translate3d(14px, 76px, 0) scale(1.1);
+    opacity: 0;
+  }
+}
+
+.portal-snow-mote {
+  animation: portal-snow-drift var(--dur, 5s) ease-in-out var(--delay, 0s)
+    infinite;
+}
+
+/* Kinetic editorial typography shadow for razor-sharp contrast over blooming sakura */
+.kinetic-text-glow {
+  text-shadow: 0 2px 24px var(--bg-stage), 0 1px 8px var(--bg-stage);
+}
+
+/* Drop-shadow for gradient-clipped .sakura-title headings (paints BEHIND text fill, never darkens it) */
+.sakura-title-drop {
+  filter: drop-shadow(0 2px 16px var(--bg-stage));
+}
+
+/* Soft edge-feathered atmospheric scrim — gives unboxed editorial text WCAG AA+ contrast over bright blossoms with ZERO visible edges */
+.editorial-scrim {
+  background: radial-gradient(
+    ellipse 72% 68% at 50% 50%,
+    var(--bg-editorial-scrim) 0%,
+    var(--bg-editorial-scrim-mid) 42%,
+    transparent 74%
+  );
+}
+
+/* Full-bleed horizontally-feathered atmospheric veil for unboxed editorial archive rows */
+.editorial-band-veil {
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    var(--bg-editorial-scrim) 6%,
+    var(--bg-editorial-scrim) 94%,
+    transparent 100%
+  );
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+
+/* Editorial link animated hairline underline */
+.editorial-link {
+  position: relative;
+}
+
+.editorial-link::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  bottom: -3px;
+  width: 100%;
+  height: 1px;
+  background-color: currentColor;
+  transform: scaleX(0);
+  transform-origin: right;
+  transition: transform 380ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.editorial-link:hover::after {
+  transform: scaleX(1);
+  transform-origin: left;
+}
+
+/* Animated vertical scroll silk cue line */
+@keyframes scroll-silk-line {
+  0% {
+    transform: translateY(-100%);
+  }
+  100% {
+    transform: translateY(200%);
+  }
+}
+
+.scroll-silk-bar {
+  animation: scroll-silk-line 2.2s cubic-bezier(0.65, 0, 0.35, 1) infinite;
 }
 
 ::-webkit-scrollbar {
