@@ -411,6 +411,12 @@ body {
   animation: scroll-silk-line 2.2s cubic-bezier(0.65, 0, 0.35, 1) infinite;
 }
 
+/* Zero-flash pre-hydration guard active only during first visit before IntroCurtain mounts */
+html[data-intro-pending="1"] .intro-veil-guard {
+  opacity: 1;
+  pointer-events: auto;
+}
+
 ::-webkit-scrollbar {
   width: 6px;
 }
