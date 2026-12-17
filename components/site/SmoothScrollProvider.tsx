@@ -10,6 +10,7 @@ import {
 } from "react";
 import { usePathname } from "next/navigation";
 import Lenis from "lenis";
+import { useSiteExperience } from "@/components/site/SiteExperienceContext";
 
 interface SmoothScrollContextValue {
   scrollTo: (
@@ -40,13 +41,10 @@ export function useSmoothScroll() {
   return useContext(SmoothScrollContext);
 }
 
-/**
- * Global Lenis inertia smooth-scrolling provider for Awwwards-grade scroll physics.
- * Automatically respects prefers-reduced-motion and resets scroll cleanly across routes.
- */
 export function SmoothScrollProvider({ children }: { children: ReactNode }) {
   const lenisRef = useRef<Lenis | null>(null);
   const pathname = usePathname();
+  const { homeView } = useSiteExperience();
 
   useEffect(() => {
     const reducedMotion = window.matchMedia(
@@ -55,10 +53,11 @@ export function SmoothScrollProvider({ children }: { children: ReactNode }) {
     if (reducedMotion) return;
 
     const lenis = new Lenis({
-      lerp: 0.085,
+      autoResize: true,
+      lerp: 0.095,
       smoothWheel: true,
-      wheelMultiplier: 0.95,
-      touchMultiplier: 1.35,
+      wheelMultiplier: 1.0,
+      touchMultiplier: 1.3,
     });
     lenisRef.current = lenis;
 
@@ -76,15 +75,19 @@ export function SmoothScrollProvider({ children }: { children: ReactNode }) {
     };
   }, []);
 
-  // Reset cleanly to top on route transitions unless landing on an explicit hash anchor
   useEffect(() => {
     if (window.location.hash) return;
     if (lenisRef.current) {
+      lenisRef.current.resize();
       lenisRef.current.scrollTo(0, { immediate: true });
     } else {
       window.scrollTo({ top: 0, behavior: "auto" });
     }
-  }, [pathname]);
+    const timer = window.setTimeout(() => {
+      lenisRef.current?.resize();
+    }, 420);
+    return () => window.clearTimeout(timer);
+  }, [homeView, pathname]);
 
   const scrollTo = useCallback(
     (
@@ -96,7 +99,7 @@ export function SmoothScrollProvider({ children }: { children: ReactNode }) {
         lenis.scrollTo(target, {
           offset: options?.offset ?? 0,
           immediate: options?.immediate ?? false,
-          duration: 1.25,
+          duration: 1.2,
           easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
         });
         return;

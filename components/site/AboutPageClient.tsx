@@ -1,58 +1,83 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
-import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { motion } from "motion/react";
-import {
-  ArrowLeft,
-  ArrowRight,
-  ArrowUpRight,
-  Check,
-  Copy,
-  Moon,
-  Sun,
-  Wind,
-} from "lucide-react";
+import { useCallback, useMemo, useRef, useState } from "react";
+import { motion, useScroll, useTransform } from "motion/react";
+import { ArrowUpRight, Check, Copy } from "lucide-react";
+import { InfoSculpture3D } from "@/components/scene/InfoSculpture3D";
+import { ProjectsRingCarousel3D } from "@/components/scene/ProjectsRingCarousel3D";
 import { SiteHeader } from "@/components/site/SiteHeader";
 import { SiteFooter } from "@/components/site/SiteFooter";
-import { MagneticButton } from "@/components/site/MagneticButton";
+import { ArtworkInspectorModal } from "@/components/site/projects/ArtworkInspectorModal";
 import { useSiteExperience } from "@/components/site/SiteExperienceContext";
-import {
-  persistLocaleCookie,
-  type Locale,
-  type SiteDictionary,
-} from "@/lib/i18n";
-import { getCurrentYear, SITE } from "@/lib/site";
-import { getAllWorks } from "@/lib/works";
+import type { Locale, SiteDictionary } from "@/lib/i18n";
+import { SITE } from "@/lib/site";
+import { getAllPlates, type ExhibitionPlate } from "@/lib/works";
 
 interface AboutPageClientProps {
   locale: Locale;
   dict: SiteDictionary;
 }
 
-const LUXURY_EASE = [0.16, 1, 0.3, 1] as const;
+const POWER3_OUT = [0.22, 1, 0.36, 1] as const;
+
+/**
+ * Scroll-scrubbed centered narrow-column bio paragraph (shutabug .about-hero-line mechanic):
+ * Scrubs opacity 0.14 -> 1.0 as it rises from bottom into mid-screen,
+ * then gently fades 1.0 -> 0.22 as it scrolls up past 32% viewport height!
+ */
+function ScrubbedBioParagraph({ text }: { text: string }) {
+  const ref = useRef<HTMLParagraphElement>(null);
+  const { scrollYProgress } = useScroll({
+    target: ref,
+    offset: ["start 0.96", "end 0.24"],
+  });
+
+  const opacity = useTransform(
+    scrollYProgress,
+    [0, 0.28, 0.72, 1],
+    [0.14, 1, 1, 0.2]
+  );
+
+  return (
+    <motion.p
+      ref={ref}
+      style={{ opacity }}
+      className="voice-serif text-center text-[max(15px,calc(18.5*var(--u)))] leading-[1.36] text-ink"
+    >
+      {text}
+    </motion.p>
+  );
+}
+
+/** Flanking architectural corner-cut bracket SVG matching shutabug .cHHdOa_cut */
+function FlankingBracketSvg({ mirrored = false }: { mirrored?: boolean }) {
+  return (
+    <svg
+      viewBox="0 0 30 54"
+      fill="none"
+      aria-hidden="true"
+      className={`h-13 w-7 shrink-0 text-line-strong ${
+        mirrored ? " -scale-x-100" : ""
+      }`}
+    >
+      <path
+        d="M28 1H9L1 9V45L9 53H28"
+        stroke="currentColor"
+        strokeWidth="1.15"
+      />
+    </svg>
+  );
+}
 
 export function AboutPageClient({ locale, dict }: AboutPageClientProps) {
-  const router = useRouter();
-  const { atmosphere, setAtmosphere, triggerBreeze } = useSiteExperience();
-  const [isScrolled, setIsScrolled] = useState(false);
-  const [mobileNavHidden, setMobileNavHidden] = useState(false);
+  const { theme } = useSiteExperience();
   const [copied, setCopied] = useState(false);
-
-  const worksCount = useMemo(() => getAllWorks(dict).length, [dict]);
-  const copy = dict.about;
-  const currentYear = getCurrentYear();
-  const isDawn = atmosphere === "dawn";
-
-  const handleLocaleSwitch = useCallback(
-    (target: Locale) => {
-      if (target === locale) return;
-      persistLocaleCookie(target);
-      router.push(`/${target}/about`);
-    },
-    [locale, router]
+  const [inspectedPlate, setInspectedPlate] = useState<ExhibitionPlate | null>(
+    null
   );
+
+  const plates = useMemo(() => getAllPlates(dict), [dict]);
+  const copy = dict.about;
 
   const handleCopyDomain = useCallback(async () => {
     try {
@@ -64,282 +89,281 @@ export function AboutPageClient({ locale, dict }: AboutPageClientProps) {
     }
   }, []);
 
-  useEffect(() => {
-    let lastScrollY = window.scrollY;
-    let idleTimer: number | null = null;
+  // Fade out the sticky 3-slot display words once user scrolls deep into the lower sections
+  const heroWrapRef = useRef<HTMLDivElement>(null);
+  const { scrollYProgress: heroProgress } = useScroll({
+    target: heroWrapRef,
+    offset: ["start start", "end start"],
+  });
+  const namesOpacity = useTransform(heroProgress, [0, 0.52, 0.82], [1, 1, 0]);
 
-    function updateFromScroll() {
-      const currentY = window.scrollY;
-      const scrolledNow = currentY > 24;
-      setIsScrolled((prev) => (prev === scrolledNow ? prev : scrolledNow));
-
-      if (idleTimer !== null) {
-        window.clearTimeout(idleTimer);
-      }
-      if (currentY <= 40 || currentY < lastScrollY - 4) {
-        setMobileNavHidden(false);
-      } else if (currentY > lastScrollY + 6 && currentY > 72) {
-        setMobileNavHidden(true);
-        idleTimer = window.setTimeout(() => {
-          setMobileNavHidden(false);
-        }, 720);
-      }
-      lastScrollY = currentY;
-    }
-
-    updateFromScroll();
-    window.addEventListener("scroll", updateFromScroll, { passive: true });
-    return () => {
-      if (idleTimer !== null) {
-        window.clearTimeout(idleTimer);
-      }
-      window.removeEventListener("scroll", updateFromScroll);
-    };
-  }, []);
+  const marqueeItems = [...SITE.stack, ...SITE.stack];
 
   return (
-    <div className="relative flex min-h-dvh flex-col">
-      <SiteHeader
-        locale={locale}
-        dict={dict}
-        atmosphere={atmosphere}
-        activeRoute="about"
-        worksCount={worksCount}
-        isScrolled={isScrolled}
-        mobileNavHidden={mobileNavHidden}
-        onAtmosphereToggle={setAtmosphere}
-        onLocaleSwitch={handleLocaleSwitch}
-      />
+    <div className="relative min-h-dvh bg-bg text-ink">
+      {/* Sticky Crimson Toon + Ink-Carved 3D Bust Backdrop */}
+      <InfoSculpture3D theme={theme} />
 
-      <main className="flex flex-1 items-center px-5 pt-28 pb-24 sm:px-9 sm:pt-36 sm:pb-28 lg:px-14">
-        <div className="mx-auto w-full max-w-[1240px]">
-          <div className="grid grid-cols-1 items-end gap-8 lg:grid-cols-12 lg:gap-10">
-            {/* LEFT COLUMN (5 cols): Open Sakura Space + Compact Atmosphere Pill */}
-            <div className="flex items-end lg:col-span-5">
-              <motion.div
-                data-no-breeze
-                initial={{ opacity: 0, y: 12 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.65, delay: 0.1, ease: LUXURY_EASE }}
-                className="atelier-pill inline-flex items-center gap-1.5 rounded-full p-1.5"
-              >
+      <SiteHeader locale={locale} dict={dict} activeRoute="about" />
+
+      <main className="relative z-10">
+        {/* ====================================================================
+            HERO + SCROLL-SCRUBBED CENTERED BIO COLUMN (Exact shutabug /info layout!)
+            - Sticky 3-slot scattered display typography:
+              Slot 0 (“DEWLETTER”) centered at top: 16.8vh
+              Slot 1 (DAIDOJI) left at top: 35.7vh
+              Slot 2 (TOMOYO) right at top: 35.7vh
+            - Bio column starts at padding-top: 78vh so paragraph 1 peeks cleanly
+              at the bottom of the first viewport over the carved bust base!
+           ==================================================================== */}
+        <div ref={heroWrapRef} className="relative">
+          {/* Sticky 3-Slot Scattered Display Name Layer */}
+          <motion.div
+            style={{ opacity: namesOpacity }}
+            className="pointer-events-none sticky top-0 z-10 h-dvh w-full overflow-hidden"
+          >
+            {/* Slot 0: Top Center (“DEWLETTER”) */}
+            <motion.div
+              initial={{ opacity: 0, y: "38%", filter: "blur(12px)" }}
+              animate={{ opacity: 1, y: "0%", filter: "blur(0px)" }}
+              transition={{ duration: 1.1, ease: POWER3_OUT }}
+              className="voice-display absolute top-[16.8vh] left-1/2 -translate-x-1/2 text-[max(2.6rem,calc(114*var(--u)))] leading-none whitespace-nowrap text-ink"
+            >
+              {SITE.moniker}
+            </motion.div>
+
+            {/* Slot 1: Left (DAIDOJI) */}
+            <motion.h1
+              initial={{ opacity: 0, y: "38%", filter: "blur(12px)" }}
+              animate={{ opacity: 1, y: "0%", filter: "blur(0px)" }}
+              transition={{ duration: 1.1, delay: 0.13, ease: POWER3_OUT }}
+              className="voice-display absolute top-[35.7vh] left-[max(var(--edge),calc(50%-625*var(--u)))] text-[max(2.5rem,calc(114*var(--u)))] leading-none text-ink"
+            >
+              {SITE.firstName}
+            </motion.h1>
+
+            {/* Slot 2: Right (TOMOYO) */}
+            <motion.div
+              initial={{ opacity: 0, y: "38%", filter: "blur(12px)" }}
+              animate={{ opacity: 1, y: "0%", filter: "blur(0px)" }}
+              transition={{ duration: 1.1, delay: 0.26, ease: POWER3_OUT }}
+              className="voice-display absolute top-[35.7vh] right-[max(var(--edge),calc(50%-535*var(--u)))] text-[max(2.5rem,calc(114*var(--u)))] leading-none text-ink"
+            >
+              {SITE.lastName}
+            </motion.div>
+          </motion.div>
+
+          {/* Centered 480px Narrow Editorial Bio Column overlapping the sticky 100vh stage */}
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            transition={{ duration: 1.0, delay: 0.35 }}
+            className="relative z-20 -mt-[100dvh] mx-auto w-[min(88vw,calc(540*var(--u)))] pt-[78dvh] pb-[24dvh]"
+          >
+            <div className="space-y-6">
+              {copy.bioParagraphs.map((paragraph, idx) => (
+                <ScrubbedBioParagraph key={idx} text={paragraph} />
+              ))}
+            </div>
+          </motion.div>
+        </div>
+
+        {/* ====================================================================
+            DIRECTORY & LINKS (Centered 540*u Column, matching Selected Interviews)
+           ==================================================================== */}
+        <section className="mx-auto w-[min(90vw,calc(580*var(--u)))] py-14">
+          <h2 className="voice-serif text-center text-[19px] text-dim italic">
+            {copy.specsHeading}
+          </h2>
+
+          <ul className="mt-7 divide-y divide-line border-y border-line">
+            <li className="flex items-center justify-between gap-4 py-3.5">
+              <span className="voice-serif text-[16px] text-dim">
+                {copy.labels.domain}
+              </span>
+              <div className="flex items-center gap-3">
+                <a
+                  href={SITE.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="voice-serif text-[16px] text-ink underline decoration-line-strong underline-offset-4 hover:opacity-70"
+                >
+                  {SITE.domain}
+                </a>
                 <button
                   type="button"
-                  onClick={() => setAtmosphere(isDawn ? "night" : "dawn")}
-                  className="inline-flex cursor-pointer items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium text-fg transition-colors hover:bg-accent-soft hover:text-accent"
+                  onClick={handleCopyDomain}
+                  className="voice-chrome inline-flex cursor-pointer items-center gap-1 text-[10px] text-dim transition-colors hover:text-ink"
                 >
-                  {isDawn ? (
-                    <Moon className="h-3.5 w-3.5 text-accent" />
+                  {copied ? (
+                    <>
+                      <Check className="h-3 w-3 text-live" />
+                      <span>{copy.copied}</span>
+                    </>
                   ) : (
-                    <Sun className="h-3.5 w-3.5 text-gold" />
+                    <>
+                      <Copy className="h-3 w-3" />
+                      <span>{copy.copy}</span>
+                    </>
                   )}
-                  <span>
-                    {isDawn ? dict.topbar.nightLabel : dict.topbar.dawnLabel}
+                </button>
+              </div>
+            </li>
+
+            <li className="flex items-center justify-between gap-4 py-3.5">
+              <span className="voice-serif text-[16px] text-dim">
+                {copy.labels.scenery}
+              </span>
+              <a
+                href={SITE.works.scenery.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="voice-serif inline-flex items-center gap-1 text-[16px] text-ink underline decoration-line-strong underline-offset-4 hover:opacity-70"
+              >
+                <span>{SITE.works.scenery.domain}</span>
+                <ArrowUpRight className="h-3.5 w-3.5 text-dim" />
+              </a>
+            </li>
+
+            <li className="flex items-center justify-between gap-4 py-3.5">
+              <span className="voice-serif text-[16px] text-dim">
+                {copy.labels.christmas}
+              </span>
+              <a
+                href={SITE.works.christmas.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="voice-serif inline-flex items-center gap-1 text-[16px] text-ink underline decoration-line-strong underline-offset-4 hover:opacity-70"
+              >
+                <span>{SITE.works.christmas.domain}</span>
+                <ArrowUpRight className="h-3.5 w-3.5 text-dim" />
+              </a>
+            </li>
+
+            <li className="flex items-center justify-between gap-4 py-3.5">
+              <span className="voice-serif text-[16px] text-dim">
+                {copy.labels.github}
+              </span>
+              <a
+                href={SITE.githubUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="voice-serif inline-flex items-center gap-1 text-[16px] text-ink underline decoration-line-strong underline-offset-4 hover:opacity-70"
+              >
+                <span>@{SITE.githubHandle}</span>
+                <ArrowUpRight className="h-3.5 w-3.5 text-dim" />
+              </a>
+            </li>
+
+            <li className="flex items-center justify-between gap-4 py-3.5">
+              <span className="voice-serif text-[16px] text-dim">
+                {copy.labels.source}
+              </span>
+              <a
+                href={SITE.repoUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="voice-serif inline-flex items-center gap-1 text-[16px] text-ink underline decoration-line-strong underline-offset-4 hover:opacity-70"
+              >
+                <span>{SITE.repoFullName}</span>
+                <ArrowUpRight className="h-3.5 w-3.5 text-dim" />
+              </a>
+            </li>
+          </ul>
+        </section>
+
+        {/* ====================================================================
+            FLANKING CORNER-BRACKETED DUAL-REEL MEDIUMS MARQUEE (shutabug .cHHdOa_clients)
+           ==================================================================== */}
+        <section className="mx-auto w-[min(90vw,calc(540*var(--u)))] py-14">
+          <h2 className="voice-serif text-center text-[19px] text-dim italic">
+            {copy.mediumsHeading}
+          </h2>
+
+          <div className="mt-6 flex items-center gap-3">
+            <FlankingBracketSvg />
+
+            <div
+              style={{
+                maskImage:
+                  "linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent)",
+                WebkitMaskImage:
+                  "linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent)",
+              }}
+              className="flex-1 space-y-2.5 overflow-hidden py-1"
+            >
+              <div className="marquee-track-left flex w-max items-center gap-9">
+                {marqueeItems.map((item, i) => (
+                  <span
+                    key={`m1-${i}`}
+                    className="voice-display text-[17px] tracking-[0.04em] text-ink/90"
+                  >
+                    {item}
                   </span>
-                </button>
+                ))}
+              </div>
 
-                <span aria-hidden="true" className="h-3.5 w-px bg-line-strong" />
-
-                <button
-                  type="button"
-                  onClick={() => triggerBreeze(0.28, 0.42)}
-                  className="inline-flex cursor-pointer items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium text-gold transition-colors hover:bg-gold-soft"
-                >
-                  <Wind className="h-3.5 w-3.5" />
-                  <span>{copy.stirBreeze}</span>
-                </button>
-              </motion.div>
+              <div className="marquee-track-right flex w-max items-center gap-9">
+                {marqueeItems.map((item, i) => (
+                  <span
+                    key={`m2-${i}`}
+                    className="voice-chrome text-[10.5px] text-dim"
+                  >
+                    {item}
+                  </span>
+                ))}
+              </div>
             </div>
 
-            {/* RIGHT COLUMN (7 cols): Pure Factual Identity Card */}
-            <motion.div
-              data-no-breeze
-              initial={{ opacity: 0, y: 18 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.75, ease: LUXURY_EASE }}
-              className="atelier-surface-strong rounded-[26px] p-6 sm:p-9 lg:col-span-7 lg:p-11"
-            >
-              <div className="flex items-center justify-between gap-4">
-                <Link
-                  href={`/${locale}`}
-                  className="editorial-link group inline-flex items-center gap-2 text-xs tracking-[0.1em] text-fg-soft transition-colors hover:text-fg"
-                >
-                  <ArrowLeft className="h-3.5 w-3.5 text-accent transition-transform duration-300 group-hover:-translate-x-1" />
-                  <span>{copy.backHome}</span>
-                </Link>
-
-                <div className="tabular-mono flex items-center gap-2.5 text-[10px] tracking-[0.22em] text-gold uppercase">
-                  <span>{copy.title}</span>
-                  <span className="text-line-strong">/</span>
-                  <span suppressHydrationWarning className="text-fg-muted">
-                    {currentYear}
-                  </span>
-                </div>
-              </div>
-
-              <div className="mt-6 overflow-hidden py-1">
-                <motion.h1
-                  initial={{ y: "105%", opacity: 0 }}
-                  animate={{ y: "0%", opacity: 1 }}
-                  transition={{
-                    duration: 0.8,
-                    delay: 0.05,
-                    ease: LUXURY_EASE,
-                  }}
-                  className="font-display sakura-title whitespace-nowrap text-[clamp(2.2rem,4.5vw,4rem)] leading-[1.04] font-medium tracking-[-0.025em]"
-                >
-                  {SITE.name}
-                </motion.h1>
-              </div>
-
-              <dl className="mt-7 divide-y divide-line border-y border-line text-xs sm:text-sm">
-                <div className="flex items-center justify-between gap-4 py-3.5">
-                  <dt className="tabular-mono text-[10px] tracking-[0.2em] text-fg-muted uppercase">
-                    {copy.labels.name}
-                  </dt>
-                  <dd className="font-display text-lg font-medium text-fg sm:text-xl">
-                    {SITE.name}
-                  </dd>
-                </div>
-
-                <div className="flex items-center justify-between gap-4 py-3.5">
-                  <dt className="tabular-mono text-[10px] tracking-[0.2em] text-fg-muted uppercase">
-                    {copy.labels.domain}
-                  </dt>
-                  <dd className="flex items-center gap-2.5">
-                    <span className="tabular-mono text-fg">{SITE.domain}</span>
-                    <button
-                      type="button"
-                      onClick={handleCopyDomain}
-                      title={copied ? copy.copied : copy.copyDomain}
-                      className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-line px-2.5 py-0.5 text-[10.5px] text-fg-muted transition-colors hover:border-accent-border hover:text-accent"
-                    >
-                      {copied ? (
-                        <>
-                          <Check className="h-3 w-3 text-gold" />
-                          <span className="text-gold">{copy.copied}</span>
-                        </>
-                      ) : (
-                        <>
-                          <Copy className="h-3 w-3" />
-                          <span className="hidden sm:inline">
-                            {copy.copyDomain}
-                          </span>
-                        </>
-                      )}
-                    </button>
-                  </dd>
-                </div>
-
-                <div className="flex items-center justify-between gap-4 py-3.5">
-                  <dt className="tabular-mono text-[10px] tracking-[0.2em] text-fg-muted uppercase">
-                    {copy.labels.github}
-                  </dt>
-                  <dd>
-                    <a
-                      href={SITE.githubUrl}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="editorial-link tabular-mono inline-flex items-center gap-1 text-accent"
-                    >
-                      <span>@{SITE.githubHandle}</span>
-                      <ArrowUpRight className="h-3.5 w-3.5" />
-                    </a>
-                  </dd>
-                </div>
-
-                <div className="flex items-center justify-between gap-4 py-3.5">
-                  <dt className="tabular-mono text-[10px] tracking-[0.2em] text-fg-muted uppercase">
-                    {copy.labels.repo}
-                  </dt>
-                  <dd>
-                    <a
-                      href={SITE.repoUrl}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="editorial-link tabular-mono inline-flex items-center gap-1 text-fg-soft transition-colors hover:text-fg"
-                    >
-                      <span>{SITE.repoFullName}</span>
-                      <ArrowUpRight className="h-3.5 w-3.5 text-gold" />
-                    </a>
-                  </dd>
-                </div>
-
-                <div className="flex flex-col justify-between gap-2 py-3.5 sm:flex-row sm:items-center">
-                  <dt className="tabular-mono text-[10px] tracking-[0.2em] text-fg-muted uppercase">
-                    {copy.labels.featured}
-                  </dt>
-                  <dd className="flex flex-wrap items-center gap-x-4 gap-y-1.5 sm:justify-end">
-                    <a
-                      href={SITE.works.scenery.url}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="editorial-link tabular-mono inline-flex items-center gap-1 text-fg-soft transition-colors hover:text-jade"
-                    >
-                      <span>{SITE.works.scenery.domain}</span>
-                      <ArrowUpRight className="h-3.5 w-3.5 text-jade" />
-                    </a>
-                    <a
-                      href={SITE.works.christmas.url}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="editorial-link tabular-mono inline-flex items-center gap-1 text-fg-soft transition-colors hover:text-gold"
-                    >
-                      <span>{SITE.works.christmas.domain}</span>
-                      <ArrowUpRight className="h-3.5 w-3.5 text-gold" />
-                    </a>
-                  </dd>
-                </div>
-
-                <div className="flex flex-col justify-between gap-2.5 py-3.5 sm:flex-row sm:items-center">
-                  <dt className="tabular-mono text-[10px] tracking-[0.2em] text-fg-muted uppercase">
-                    {copy.labels.stack}
-                  </dt>
-                  <dd className="flex flex-wrap gap-1.5 sm:justify-end">
-                    {SITE.stack.map((item) => (
-                      <span
-                        key={item}
-                        className="tabular-mono rounded-full border border-line bg-stage/40 px-2.5 py-0.5 text-[10.5px] text-fg-soft"
-                      >
-                        {item}
-                      </span>
-                    ))}
-                  </dd>
-                </div>
-              </dl>
-
-              <div className="mt-8 flex flex-wrap items-center gap-4">
-                <MagneticButton strength={0.18}>
-                  <Link
-                    href={`/${locale}/projects`}
-                    className="group inline-flex items-center gap-2.5 rounded-full bg-cta px-5 py-2.5 text-xs font-medium tracking-[0.06em] text-cta-fg transition-colors hover:bg-cta-hover sm:text-[13px]"
-                  >
-                    <span>{copy.exploreWorks}</span>
-                    <ArrowRight className="h-3.5 w-3.5 transition-transform duration-300 group-hover:translate-x-0.5" />
-                  </Link>
-                </MagneticButton>
-
-                <a
-                  href={SITE.githubUrl}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="atelier-pill group inline-flex items-center gap-1.5 rounded-full px-4 py-2.5 text-xs font-medium tracking-[0.06em] text-fg transition-colors hover:border-gold-border hover:text-gold"
-                >
-                  <span>GitHub</span>
-                  <ArrowUpRight className="h-3.5 w-3.5 text-gold transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
-                </a>
-              </div>
-            </motion.div>
+            <FlankingBracketSvg mirrored />
           </div>
-        </div>
+        </section>
+
+        {/* ====================================================================
+            SELECTED PROJECTS — 106PX DISPLAY HEADER + 3D ELLIPTICAL RING CAROUSEL
+           ==================================================================== */}
+        <section className="pt-20 pb-16 sm:pt-28">
+          <h2 className="voice-display px-[var(--edge)] text-center text-[max(2.6rem,calc(116*var(--u)))] leading-[0.92] text-ink">
+            {copy.projectsHeading}
+          </h2>
+
+          <div className="mt-4">
+            <ProjectsRingCarousel3D
+              plates={plates}
+              hintText={copy.ringHint}
+              onSelectPlate={(p) => setInspectedPlate(p)}
+            />
+          </div>
+        </section>
+
+        {/* ====================================================================
+            BLUR-RISE CLOSING MONOGRAPH CTA
+           ==================================================================== */}
+        <motion.section
+          initial={{ opacity: 0, y: 28, filter: "blur(10px)" }}
+          whileInView={{ opacity: 1, y: 0, filter: "blur(0px)" }}
+          viewport={{ once: true, amount: 0.35 }}
+          transition={{ duration: 0.85, ease: POWER3_OUT }}
+          className="mx-auto max-w-[640px] px-[var(--edge)] pt-10 pb-28 text-center"
+        >
+          <a
+            href={SITE.repoUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="voice-display inline-block text-[clamp(2rem,4.5vw,3.4rem)] text-ink underline decoration-line underline-offset-8 transition-opacity hover:opacity-70"
+          >
+            {SITE.domain.toUpperCase()}
+          </a>
+        </motion.section>
       </main>
 
-      <SiteFooter
-        locale={locale}
+      <SiteFooter locale={locale} dict={dict} />
+
+      <ArtworkInspectorModal
+        plate={inspectedPlate}
+        totalPlates={plates.length}
         dict={dict}
-        atmosphere={atmosphere}
-        onAtmosphereToggle={setAtmosphere}
-        onLocaleSwitch={handleLocaleSwitch}
+        onClose={() => setInspectedPlate(null)}
       />
     </div>
   );

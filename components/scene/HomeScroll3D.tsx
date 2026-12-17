@@ -1,179 +1,107 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { useRouter } from "next/navigation";
-import { OverviewPanel } from "@/components/scene/ChapterPanels";
+import { useCallback, useMemo, useState } from "react";
+import { AnimatePresence, motion } from "motion/react";
+import { CurvedGalleryRoom3D } from "@/components/scene/CurvedGalleryRoom3D";
+import { CuratorNoteCard } from "@/components/site/CuratorNoteCard";
 import { SiteHeader } from "@/components/site/SiteHeader";
-import { ProjectsSection } from "@/components/site/WebsiteSections";
 import { SiteFooter } from "@/components/site/SiteFooter";
+import { ArtworkInspectorModal } from "@/components/site/projects/ArtworkInspectorModal";
+import { EditorialListArchive } from "@/components/site/projects/EditorialListArchive";
 import { useSiteExperience } from "@/components/site/SiteExperienceContext";
-import { useSmoothScroll } from "@/components/site/SmoothScrollProvider";
+import type { Locale, SiteDictionary } from "@/lib/i18n";
 import {
-  persistLocaleCookie,
-  type Locale,
-  type SiteDictionary,
-} from "@/lib/i18n";
-import { getAllWorks } from "@/lib/works";
+  getAllPlates,
+  getExhibitionCollections,
+  type ExhibitionPlate,
+} from "@/lib/works";
 
 interface HomeScroll3DProps {
   locale: Locale;
   dict: SiteDictionary;
 }
 
+const GALLERY_EASE = [0.22, 1, 0.36, 1] as const;
+
 export function HomeScroll3D({ locale, dict }: HomeScroll3DProps) {
-  const router = useRouter();
-  const { scrollTo } = useSmoothScroll();
-  const { atmosphere, setAtmosphere } = useSiteExperience();
+  const { theme, homeView, setHomeView, bootReady } = useSiteExperience();
+  const collections = useMemo(() => getExhibitionCollections(dict), [dict]);
+  const plates = useMemo(() => getAllPlates(dict), [dict]);
 
-  const [isScrolled, setIsScrolled] = useState(false);
-  const [mobileNavHidden, setMobileNavHidden] = useState(false);
+  const [inspectedPlate, setInspectedPlate] = useState<ExhibitionPlate | null>(
+    null
+  );
+  const [startInSandbox, setStartInSandbox] = useState(false);
 
-  const progressBarRef = useRef<HTMLDivElement>(null);
-  const worksCount = useMemo(() => getAllWorks(dict).length, [dict]);
-
-  const scrollToFeatured = useCallback(() => {
-    scrollTo("#featured", { offset: -20 });
-  }, [scrollTo]);
-
-  const handleLocaleSwitch = useCallback(
-    (target: Locale) => {
-      if (target === locale) return;
-      persistLocaleCookie(target);
-      router.push(`/${target}`);
+  const handleInspectPlate = useCallback(
+    (plate: ExhibitionPlate, sandbox = false) => {
+      setStartInSandbox(sandbox);
+      setInspectedPlate(plate);
     },
-    [locale, router]
+    []
   );
 
-  useEffect(() => {
-    let lastScrollY = window.scrollY;
-    let idleTimer: number | null = null;
-
-    function updateFromScroll() {
-      const currentY = window.scrollY;
-      const vh = Math.max(1, window.innerHeight);
-      const maxScroll = Math.max(
-        1,
-        document.documentElement.scrollHeight - vh
-      );
-      const docRatio = Math.max(0, Math.min(1, currentY / maxScroll));
-
-      if (progressBarRef.current) {
-        progressBarRef.current.style.transform = `scaleX(${docRatio})`;
-      }
-
-      const scrolledNow = currentY > 24;
-      setIsScrolled((prev) => (prev === scrolledNow ? prev : scrolledNow));
-
-      if (idleTimer !== null) {
-        window.clearTimeout(idleTimer);
-      }
-      if (currentY <= 40 || currentY < lastScrollY - 4) {
-        setMobileNavHidden(false);
-      } else if (currentY > lastScrollY + 6 && currentY > 72) {
-        setMobileNavHidden(true);
-        idleTimer = window.setTimeout(() => {
-          setMobileNavHidden(false);
-        }, 720);
-      }
-      lastScrollY = currentY;
-    }
-
-    updateFromScroll();
-    window.addEventListener("scroll", updateFromScroll, { passive: true });
-    window.addEventListener("resize", updateFromScroll, { passive: true });
-    return () => {
-      if (idleTimer !== null) {
-        window.clearTimeout(idleTimer);
-      }
-      window.removeEventListener("scroll", updateFromScroll);
-      window.removeEventListener("resize", updateFromScroll);
-    };
-  }, []);
-
   return (
-    <div className="relative w-full">
-      {/* Ultra-Fine Sakura-Gold Scroll Progress Hairline */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none fixed inset-x-0 top-0 z-50 h-[2px] bg-line/40"
-      >
-        <div
-          ref={progressBarRef}
-          className="h-full origin-left bg-gradient-to-r from-accent via-accent-strong to-gold"
-          style={{ transform: "scaleX(0)" }}
-        />
-      </div>
-
-      {/* Floating Header */}
+    <div className="relative min-h-dvh w-full bg-bg text-ink">
       <SiteHeader
         locale={locale}
         dict={dict}
-        atmosphere={atmosphere}
         activeRoute="overview"
-        worksCount={worksCount}
-        isScrolled={isScrolled}
-        mobileNavHidden={mobileNavHidden}
-        onAtmosphereToggle={setAtmosphere}
-        onLocaleSwitch={handleLocaleSwitch}
+        showViewSwitch
       />
 
-      {/* HERO */}
-      <section
-        id="overview"
-        className="relative flex min-h-dvh items-end md:items-center"
-      >
-        {/* Mobile Seamless Rising Mist Veil */}
-        <div
-          aria-hidden="true"
-          className="hero-mobile-mist pointer-events-none absolute inset-x-0 bottom-0 h-[56%] md:hidden"
-        />
+      <AnimatePresence mode="wait">
+        {homeView === "gallery" ? (
+          <motion.main
+            key="view-gallery-rotunda"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.36, ease: GALLERY_EASE }}
+            className="relative h-dvh w-full overflow-hidden"
+          >
+            <CurvedGalleryRoom3D
+              dict={dict}
+              collections={collections}
+              plates={plates}
+              theme={theme}
+              bootReady={bootReady}
+              onOpenLiveSandbox={(p) => handleInspectPlate(p, false)}
+            />
 
-        <div className="relative z-10 mx-auto w-full max-w-[1340px] px-5 pt-28 pb-[calc(6.2rem+env(safe-area-inset-bottom))] sm:px-9 md:py-28 lg:px-14">
-          <div className="flex w-full md:justify-end">
-            <div className="flex w-full justify-center md:w-[50%] md:justify-start">
-              <OverviewPanel
-                locale={locale}
+            <CuratorNoteCard
+              dict={dict}
+              ready={bootReady}
+              onSwitchToList={() => setHomeView("list")}
+            />
+          </motion.main>
+        ) : (
+          <motion.div
+            key="view-list-collections"
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.34, ease: GALLERY_EASE }}
+            className="flex min-h-dvh flex-col justify-between"
+          >
+            <main>
+              <EditorialListArchive
+                collections={collections}
                 dict={dict}
-                onExploreProjects={scrollToFeatured}
+                onInspectPlate={handleInspectPlate}
               />
-            </div>
-          </div>
-        </div>
+            </main>
+            <SiteFooter locale={locale} dict={dict} />
+          </motion.div>
+        )}
+      </AnimatePresence>
 
-        {/* Bottom Scroll Silk Thread Cue */}
-        <div
-          aria-hidden="true"
-          className={`pointer-events-none absolute right-14 bottom-9 hidden items-center gap-3.5 transition-opacity duration-500 md:flex ${
-            isScrolled ? "opacity-0" : "opacity-80"
-          }`}
-        >
-          <span className="tabular-mono text-[9.5px] tracking-[0.26em] text-fg-muted uppercase">
-            {dict.hero.scrollCue}
-          </span>
-          <span className="relative block h-11 w-px overflow-hidden bg-line-strong">
-            <span className="scroll-silk-bar absolute inset-x-0 top-0 h-5 bg-gradient-to-b from-accent to-gold" />
-          </span>
-        </div>
-      </section>
-
-      {/* Sakura Bloom Transition Space */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none h-[12vh] w-full sm:h-[18vh]"
-      />
-
-      {/* SELECTED WORKS + PORTALS */}
-      <main>
-        <ProjectsSection locale={locale} dict={dict} />
-      </main>
-
-      {/* FOOTER */}
-      <SiteFooter
-        locale={locale}
+      <ArtworkInspectorModal
+        plate={inspectedPlate}
+        totalPlates={plates.length}
         dict={dict}
-        atmosphere={atmosphere}
-        onAtmosphereToggle={setAtmosphere}
-        onLocaleSwitch={handleLocaleSwitch}
+        initialSandbox={startInSandbox}
+        onClose={() => setInspectedPlate(null)}
       />
     </div>
   );

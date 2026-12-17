@@ -1,217 +1,204 @@
 "use client";
 
-import Link from "next/link";
 import { motion } from "motion/react";
-import { ArrowUpRight, Moon, Sun } from "lucide-react";
-import { SakuraMark } from "@/components/site/SakuraMark";
-import type {
-  Locale,
-  NavSectionId,
-  SakuraAtmosphere,
-  SiteDictionary,
+import { PrismMark } from "@/components/site/PrismMark";
+import { TransitionLink } from "@/components/site/TransitionLink";
+import { useRouteTransition } from "@/components/site/RouteTransitionProvider";
+import { useSiteExperience } from "@/components/site/SiteExperienceContext";
+import {
+  persistLocaleCookie,
+  type Locale,
+  type NavRouteId,
+  type SiteDictionary,
 } from "@/lib/i18n";
 import { SITE } from "@/lib/site";
 
 interface SiteHeaderProps {
   locale: Locale;
   dict: SiteDictionary;
-  atmosphere: SakuraAtmosphere;
-  activeRoute: NavSectionId;
-  worksCount: number;
-  isScrolled: boolean;
-  mobileNavHidden: boolean;
-  onAtmosphereToggle: (mode: SakuraAtmosphere) => void;
-  onLocaleSwitch: (target: Locale) => void;
+  activeRoute: NavRouteId;
+  showViewSwitch?: boolean;
 }
 
-function getRouteHref(locale: Locale, id: NavSectionId): string {
-  if (id === "overview") return `/${locale}`;
-  if (id === "projects") return `/${locale}/projects`;
-  return `/${locale}/about`;
-}
+const GALLERY_EASE = [0.22, 1, 0.36, 1] as const;
 
-/**
- * Floating Atelier Header:
- * - Whisper-open editorial framing at top of page
- * - Smoothly tightens into a refined translucent glass/washi capsule on scroll
- *   so scrolling content never collides visually with header controls
- * - Tactile single-tap atmosphere toggle + crisp bilingual switch + mobile dock
- */
 export function SiteHeader({
   locale,
   dict,
-  atmosphere,
   activeRoute,
-  worksCount,
-  isScrolled,
-  mobileNavHidden,
-  onAtmosphereToggle,
-  onLocaleSwitch,
+  showViewSwitch = false,
 }: SiteHeaderProps) {
-  const paddedCount = String(worksCount).padStart(2, "0");
-  const isDawn = atmosphere === "dawn";
+  const { theme, toggleTheme, homeView, setHomeView } = useSiteExperience();
+  const { navigateTo } = useRouteTransition();
+
+  function handleLocaleSwitch(next: Locale) {
+    if (next === locale) return;
+    persistLocaleCookie(next);
+    const suffix =
+      activeRoute === "projects"
+        ? "/projects"
+        : activeRoute === "about"
+          ? "/about"
+          : "";
+    navigateTo(`/${next}${suffix}`);
+  }
+
+  const navItems: Array<{ id: NavRouteId; label: string; href: string }> = [
+    { id: "overview", label: dict.topbar.index, href: `/${locale}` },
+    { id: "projects", label: dict.topbar.works, href: `/${locale}/projects` },
+    { id: "about", label: dict.topbar.info, href: `/${locale}/about` },
+  ];
 
   return (
     <>
-      <header className="pointer-events-none fixed inset-x-0 top-0 z-40 px-4 pt-3.5 sm:px-8 sm:pt-5 lg:px-12">
-        <div
-          className={`mx-auto flex max-w-[1340px] items-center justify-between gap-3 transition-all duration-400 ease-[cubic-bezier(0.22,1,0.36,1)] ${
-            isScrolled
-              ? "header-capsule rounded-full px-4 py-2.5 sm:px-6 sm:py-2.5"
-              : "rounded-full border border-transparent bg-transparent px-1 py-2 sm:px-2"
-          }`}
-        >
-          {/* Left: Brand Signature */}
-          <Link
+      <header className="gallery-topbar fixed inset-x-0 top-0 z-40 flex items-center justify-between px-[var(--edge)]">
+        {/* Left: Sharp Monograph Mark + Clean Kalice/Newsreader Editorial Links (no clunky underline bars!) */}
+        <div className="flex items-center gap-6 sm:gap-8">
+          <TransitionLink
             href={`/${locale}`}
-            className="pointer-events-auto group flex shrink-0 items-center gap-2.5 text-left sm:gap-3"
+            aria-label={SITE.name}
+            className="flex items-center text-ink transition-opacity hover:opacity-75"
           >
-            <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-accent-border/70 bg-accent-soft text-accent transition-transform duration-500 group-hover:rotate-72 sm:h-8 sm:w-8">
-              <SakuraMark className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
-            </span>
-            <div className="leading-none">
-              <div className="font-display whitespace-nowrap text-[15.5px] font-medium tracking-[0.02em] text-fg sm:text-[17px]">
-                {SITE.name}
-              </div>
-              <div className="tabular-mono mt-0.5 whitespace-nowrap text-[9px] tracking-[0.2em] text-fg-muted uppercase">
-                {SITE.domain}
-              </div>
-            </div>
-          </Link>
+            <PrismMark className="h-[24px] w-[29px]" />
+          </TransitionLink>
 
-          {/* Center: Pure Page Navigation (Desktop >= 1024px) */}
-          <nav
-            aria-label="Primary navigation"
-            className="pointer-events-auto hidden items-center gap-1 lg:inline-flex"
-          >
-            {dict.nav.map((item) => {
+          <nav aria-label="Primary" className="flex items-center gap-5 sm:gap-6">
+            {navItems.map((item) => {
               const active = item.id === activeRoute;
-              const href = getRouteHref(locale, item.id);
               return (
-                <Link
+                <TransitionLink
                   key={item.id}
-                  href={href}
-                  aria-current={active ? "page" : undefined}
-                  className={`relative inline-flex items-baseline gap-1.5 rounded-full px-4 py-1.5 text-[12.5px] tracking-[0.08em] transition-colors ${
-                    active ? "text-fg" : "text-fg-muted hover:text-fg"
+                  href={item.href}
+                  className={`voice-serif text-[16px] transition-colors ${
+                    active ? "text-ink" : "text-dim hover:text-ink"
                   }`}
                 >
-                  {active ? (
-                    <motion.span
-                      layoutId="desktop-nav-active"
-                      transition={{
-                        type: "spring",
-                        stiffness: 380,
-                        damping: 32,
-                      }}
-                      className="absolute inset-0 -z-10 rounded-full border border-accent-border/60 bg-accent-soft"
-                    />
-                  ) : null}
-                  <span className="font-medium">{item.label}</span>
-                  {item.id === "projects" ? (
-                    <span className="font-accent text-[11px] italic text-gold">
-                      {paddedCount}
-                    </span>
-                  ) : null}
-                </Link>
+                  {item.label}
+                </TransitionLink>
               );
             })}
           </nav>
+        </div>
 
-          {/* Right: Unified Tactile Controls */}
-          <div className="pointer-events-auto flex shrink-0 items-center gap-2 sm:gap-3">
-            {/* Tactile Atmosphere Pill Toggle */}
+        {/* Right: Minimal Controls — GitHub, Sun/Moon Theme Toggle, Locale */}
+        <div className="flex items-center gap-4 sm:gap-5">
+          <a
+            href={SITE.githubUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="voice-serif hidden text-[15.5px] text-dim transition-colors hover:text-ink sm:inline"
+          >
+            {dict.topbar.github}
+          </a>
+
+          <button
+            type="button"
+            onClick={toggleTheme}
+            aria-label={dict.topbar.themeAria}
+            title={dict.topbar.themeAria}
+            className="flex h-8 w-8 cursor-pointer items-center justify-center text-ink transition-opacity hover:opacity-70"
+          >
+            {theme === "dark" ? (
+              <svg
+                viewBox="0 0 20 20"
+                fill="none"
+                className="h-[16px] w-[16px]"
+              >
+                <path
+                  d="M17.2 12.4A7.3 7.3 0 0 1 7.6 2.8a7.3 7.3 0 1 0 9.6 9.6Z"
+                  stroke="currentColor"
+                  strokeWidth="1.3"
+                  strokeLinejoin="round"
+                />
+              </svg>
+            ) : (
+              <svg
+                viewBox="0 0 20 20"
+                fill="none"
+                className="h-[17px] w-[17px]"
+              >
+                <circle
+                  cx="10"
+                  cy="10"
+                  r="3.5"
+                  stroke="currentColor"
+                  strokeWidth="1.3"
+                />
+                <path
+                  d="M10 2.2v2M10 15.8v2M2.2 10h2M15.8 10h2M4.5 4.5l1.4 1.4M14.1 14.1l1.4 1.4M15.5 4.5l-1.4 1.4M5.9 14.1l-1.4 1.4"
+                  stroke="currentColor"
+                  strokeWidth="1.3"
+                  strokeLinecap="round"
+                />
+              </svg>
+            )}
+          </button>
+
+          <div
+            role="group"
+            aria-label="Language"
+            className="voice-chrome flex items-center gap-1.5 text-[11px]"
+          >
             <button
               type="button"
-              aria-label={dict.topbar.atmosphereAria}
-              aria-pressed={isDawn}
-              onClick={() => onAtmosphereToggle(isDawn ? "night" : "dawn")}
-              className="group inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-line bg-stage/40 px-2.5 py-1 text-[11px] text-fg-soft transition-all duration-300 hover:border-accent-border hover:text-fg sm:px-3"
+              onClick={() => handleLocaleSwitch("zh")}
+              className={`cursor-pointer transition-colors ${
+                locale === "zh" ? "text-ink" : "text-dim hover:text-ink"
+              }`}
             >
-              <span className="relative flex h-3.5 w-3.5 items-center justify-center text-accent transition-transform duration-300 group-hover:rotate-12">
-                {isDawn ? (
-                  <Sun className="h-3.5 w-3.5 text-gold" strokeWidth={1.8} />
-                ) : (
-                  <Moon className="h-3.5 w-3.5 text-accent" strokeWidth={1.8} />
-                )}
-              </span>
-              <span className="hidden whitespace-nowrap font-medium tracking-[0.06em] sm:inline">
-                {isDawn ? dict.topbar.dawnLabel : dict.topbar.nightLabel}
-              </span>
+              中
             </button>
-
-            {/* Locale Segmented Switch */}
-            <div
-              role="group"
-              aria-label="Language"
-              className="tabular-mono inline-flex items-center rounded-full border border-line bg-stage/40 p-0.5 text-[10.5px]"
+            <span className="text-line-strong">/</span>
+            <button
+              type="button"
+              onClick={() => handleLocaleSwitch("en")}
+              className={`cursor-pointer transition-colors ${
+                locale === "en" ? "text-ink" : "text-dim hover:text-ink"
+              }`}
             >
-              {(["zh", "en"] as const).map((code) => {
-                const active = locale === code;
-                return (
-                  <button
-                    key={code}
-                    type="button"
-                    onClick={() => onLocaleSwitch(code)}
-                    className={`cursor-pointer rounded-full px-2 py-0.5 transition-colors ${
-                      active
-                        ? "bg-cta font-medium text-cta-fg"
-                        : "text-fg-muted hover:text-fg"
-                    }`}
-                  >
-                    {code === "zh" ? "中" : "EN"}
-                  </button>
-                );
-              })}
-            </div>
-
-            <a
-              href={SITE.githubUrl}
-              target="_blank"
-              rel="noreferrer"
-              className="editorial-link group hidden items-center gap-1 pl-1 text-xs text-fg-soft transition-colors hover:text-fg md:inline-flex"
-            >
-              <span>{dict.topbar.github}</span>
-              <ArrowUpRight className="h-3.5 w-3.5 text-gold transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
-            </a>
+              EN
+            </button>
           </div>
         </div>
       </header>
 
-      {/* Mobile Floating Dock (< lg) */}
-      <nav
-        aria-label="Mobile navigation"
-        data-no-breeze
-        className={`atelier-pill fixed bottom-[calc(0.95rem+env(safe-area-inset-bottom))] left-1/2 z-40 inline-flex -translate-x-1/2 items-center gap-1 rounded-full p-1.5 transition-all duration-300 lg:hidden ${
-          mobileNavHidden
-            ? "pointer-events-none translate-y-20 opacity-0"
-            : "pointer-events-auto translate-y-0 opacity-100"
-        }`}
-      >
-        {dict.nav.map((item) => {
-          const active = item.id === activeRoute;
-          const href = getRouteHref(locale, item.id);
-          return (
-            <Link
-              key={item.id}
-              href={href}
-              aria-current={active ? "page" : undefined}
-              className={`relative shrink-0 whitespace-nowrap rounded-full px-4 py-1.5 text-xs tracking-[0.06em] transition-colors ${
-                active ? "font-medium text-fg" : "text-fg-muted hover:text-fg"
-              }`}
-            >
-              {active ? (
-                <motion.span
-                  layoutId="mobile-nav-pill"
-                  transition={{ type: "spring", stiffness: 380, damping: 32 }}
-                  className="absolute inset-0 -z-10 rounded-full border border-accent-border/70 bg-accent-soft"
-                />
-              ) : null}
-              <span>{item.label}</span>
-            </Link>
-          );
-        })}
-      </nav>
+      {/* Top-Right Compact GALLERY | LIST Pill Switcher (top: calc(var(--bar-h) + .6rem)) */}
+      {showViewSwitch ? (
+        <div
+          role="tablist"
+          aria-label="Exhibition View"
+          className="gallery-view-switch fixed top-[calc(var(--bar-h)+0.6rem)] right-[var(--edge)] z-30 flex items-center rounded-full border border-white/16 bg-[#242423]/85 p-[3px] backdrop-blur-md"
+        >
+          {(["gallery", "list"] as const).map((mode) => {
+            const active = homeView === mode;
+            const label =
+              mode === "gallery"
+                ? dict.topbar.viewGallery
+                : dict.topbar.viewList;
+            return (
+              <button
+                key={mode}
+                type="button"
+                role="tab"
+                aria-selected={active}
+                onClick={() => setHomeView(mode)}
+                className={`voice-chrome relative cursor-pointer rounded-full px-3.5 py-1 text-[10px] transition-colors ${
+                  active ? "text-[#111110]" : "text-white/70 hover:text-white"
+                }`}
+              >
+                {active ? (
+                  <motion.span
+                    layoutId="gallery-list-pill"
+                    transition={{ duration: 0.26, ease: GALLERY_EASE }}
+                    className="absolute inset-0 rounded-full bg-white"
+                  />
+                ) : null}
+                <span className="relative z-10">{label}</span>
+              </button>
+            );
+          })}
+        </div>
+      ) : null}
     </>
   );
 }

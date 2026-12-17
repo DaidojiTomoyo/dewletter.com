@@ -4,6 +4,9 @@ export function getCurrentYear(): number {
 
 export const SITE = {
   name: "Daidoji Tomoyo",
+  moniker: "“DEWLETTER”",
+  firstName: "DAIDOJI",
+  lastName: "TOMOYO",
   domain: "dewletter.com",
   url: "https://dewletter.com",
   githubHandle: "DaidojiTomoyo",
@@ -11,14 +14,27 @@ export const SITE = {
   repoName: "dewletter.com",
   repoFullName: "DaidojiTomoyo/dewletter.com",
   repoUrl: "https://github.com/DaidojiTomoyo/dewletter.com",
-  stack: ["Next.js", "React", "Three.js", "WebGL", "Cloudflare"] as const,
+  stack: [
+    "Next.js",
+    "React 19",
+    "Three.js",
+    "WebGL / GLSL",
+    "TypeScript",
+    "Tailwind CSS",
+    "Cloudflare Workers",
+  ] as const,
   works: {
     scenery: {
       domain: "scenery.dewletter.com",
       url: "https://scenery.dewletter.com/",
-      previewImage: "/projects/scenery.webp",
       year: 2026,
       stack: ["Next.js", "Three.js", "WebGL", "Cloudflare"] as const,
+      covers: {
+        westLake: "/projects/west-lake.webp",
+        dongqian: "/projects/dongqian.webp",
+        summerPalace: "/projects/summer-palace.webp",
+        zhanqiao: "/projects/zhanqiao.webp",
+      },
     },
     christmas: {
       domain: "christmas.dewletter.com",
@@ -36,7 +52,7 @@ export const SITE = {
       repoUrl: "https://github.com/DaidojiTomoyo/dewletter.com",
       previewImage: "/projects/dewletter.webp",
       year: 2026,
-      stack: ["Next.js", "Three.js", "Cloudflare"] as const,
+      stack: ["Next.js", "Three.js", "GLSL", "Cloudflare"] as const,
     },
   },
 } as const;

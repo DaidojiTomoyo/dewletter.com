@@ -1,29 +1,22 @@
 import type { ReactNode } from "react";
-import {
-  Cormorant_Garamond,
-  Geist,
-  Geist_Mono,
-  Instrument_Serif,
-} from "next/font/google";
+import { Geist, Geist_Mono, Newsreader, Oswald } from "next/font/google";
 import "@/app/globals.css";
 import { SiteExperienceProvider } from "@/components/site/SiteExperienceContext";
-import { PersistentSakuraBackdrop } from "@/components/scene/PersistentSakuraBackdrop";
+import { RouteTransitionProvider } from "@/components/site/RouteTransitionProvider";
 import { SmoothScrollProvider } from "@/components/site/SmoothScrollProvider";
-import { MagneticCursor } from "@/components/site/MagneticCursor";
-import { IntroCurtain } from "@/components/site/IntroCurtain";
+import { BootPreloader } from "@/components/site/BootPreloader";
 
-const cormorant = Cormorant_Garamond({
-  variable: "--font-cormorant",
+const oswald = Oswald({
+  variable: "--font-oswald",
   subsets: ["latin"],
-  weight: ["400", "500", "600"],
-  style: ["normal", "italic"],
+  weight: ["400", "500"],
   display: "swap",
 });
 
-const instrumentSerif = Instrument_Serif({
-  variable: "--font-instrument-serif",
+const newsreader = Newsreader({
+  variable: "--font-newsreader",
   subsets: ["latin"],
-  weight: ["400"],
+  weight: ["400", "500"],
   style: ["normal", "italic"],
   display: "swap",
 });
@@ -40,25 +33,26 @@ const geistMono = Geist_Mono({
   display: "swap",
 });
 
-const BOOT_INIT_SCRIPT = `(function(){try{var p=location.pathname;if(p==="/en"||p.indexOf("/en/")===0){document.documentElement.lang="en";}if(localStorage.getItem("dewletter-sakura-mode")==="dawn"){document.documentElement.setAttribute("data-atmosphere","dawn");}var r=window.matchMedia("(prefers-reduced-motion: reduce)").matches;var f=new URLSearchParams(location.search).get("intro")==="1";var s=sessionStorage.getItem("dewletter-intro-seen")==="1";if(!r&&(f||!s)){document.documentElement.setAttribute("data-intro-pending","1");}}catch(e){}})();`;
+const BOOT_INIT_SCRIPT = `(function(){try{var p=location.pathname;if(p==="/en"||p.indexOf("/en/")===0){document.documentElement.lang="en";}if(localStorage.getItem("dewletter-gallery-theme")==="light"){document.documentElement.setAttribute("data-theme","light");}var r=window.matchMedia("(prefers-reduced-motion: reduce)").matches;var f=new URLSearchParams(location.search).get("intro")==="1";var s=sessionStorage.getItem("dewletter-gallery-boot")==="1";if(!r&&(f||!s)){document.documentElement.setAttribute("data-booting","1");}}catch(e){}})();`;
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html
       lang="zh"
       suppressHydrationWarning
-      className={`${cormorant.variable} ${instrumentSerif.variable} ${geistSans.variable} ${geistMono.variable} h-full antialiased`}
+      className={`${oswald.variable} ${newsreader.variable} ${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
       <head>
         <script dangerouslySetInnerHTML={{ __html: BOOT_INIT_SCRIPT }} />
       </head>
-      <body className="min-h-full bg-stage text-fg">
+      <body className="min-h-full bg-bg text-ink">
         <SiteExperienceProvider>
-          <IntroCurtain />
-          <PersistentSakuraBackdrop />
+          <BootPreloader />
+          <div aria-hidden="true" className="archival-grain fixed inset-0 z-50" />
           <SmoothScrollProvider>
-            <MagneticCursor />
-            <div className="relative z-20">{children}</div>
+            <RouteTransitionProvider>
+              <div className="relative z-10">{children}</div>
+            </RouteTransitionProvider>
           </SmoothScrollProvider>
         </SiteExperienceProvider>
       </body>
