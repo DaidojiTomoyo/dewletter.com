@@ -160,14 +160,15 @@ export function InfoSculpture3D({ theme }: InfoSculpture3DProps) {
 
     const scene = new THREE.Scene();
 
-    // Orthographic framing matching shutabug's /info bust scale
     const aspect = window.innerWidth / Math.max(1, window.innerHeight);
-    const frustumH = 2.65;
+    const baseFrustumH = 2.65;
+    const minFrustumW = 2.28;
+    const initFrustumH = Math.max(baseFrustumH, minFrustumW / Math.max(0.2, aspect));
     const camera = new THREE.OrthographicCamera(
-      (-frustumH * aspect) / 2,
-      (frustumH * aspect) / 2,
-      frustumH / 2,
-      -frustumH / 2,
+      (-initFrustumH * aspect) / 2,
+      (initFrustumH * aspect) / 2,
+      initFrustumH / 2,
+      -initFrustumH / 2,
       0.01,
       20
     );
@@ -252,10 +253,11 @@ export function InfoSculpture3D({ theme }: InfoSculpture3DProps) {
       const w = window.innerWidth;
       const h = Math.max(1, window.innerHeight);
       const a = w / h;
-      camera.left = (-frustumH * a) / 2;
-      camera.right = (frustumH * a) / 2;
-      camera.top = frustumH / 2;
-      camera.bottom = -frustumH / 2;
+      const effH = Math.max(baseFrustumH, minFrustumW / Math.max(0.2, a));
+      camera.left = (-effH * a) / 2;
+      camera.right = (effH * a) / 2;
+      camera.top = effH / 2;
+      camera.bottom = -effH / 2;
       camera.updateProjectionMatrix();
       renderer.setSize(w, h);
     }

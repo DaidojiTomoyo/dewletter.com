@@ -632,8 +632,15 @@ export function CurvedGalleryRoom3D({
     let downY = 0;
     let lastX = 0;
 
-    function updatePointer(clientX: number, clientY: number) {
+    let isFineMouse = false;
+
+    function updatePointer(
+      clientX: number,
+      clientY: number,
+      pointerType?: string
+    ) {
       if (!container) return;
+      isFineMouse = pointerType === "mouse";
       const rect = container.getBoundingClientRect();
       const nx = ((clientX - rect.left) / Math.max(1, rect.width)) * 2 - 1;
       const ny = -((clientY - rect.top) / Math.max(1, rect.height)) * 2 + 1;
@@ -642,8 +649,9 @@ export function CurvedGalleryRoom3D({
       navRef.current.pointerY = ny;
       pointerInside = true;
 
-      if (cursorTipRef.current) {
-        cursorTipRef.current.style.transform = `translate3d(${clientX + 18}px, ${clientY + 14}px, 0)`;
+      if (cursorTipRef.current && isFineMouse) {
+        const clampedX = Math.min(window.innerWidth - 116, clientX + 18);
+        cursorTipRef.current.style.transform = `translate3d(${clampedX}px, ${clientY + 14}px, 0)`;
       }
     }
 
@@ -661,9 +669,22 @@ export function CurvedGalleryRoom3D({
         .applyQuaternion(worldQuat)
         .normalize();
 
-      // Exact shutabug click-to-focus: move camera 2.2m directly in front of the painting!
-      const targetCamPos = worldPos.clone().addScaledVector(worldNormal, 2.2);
-      const targetLook = worldPos.clone().add(new THREE.Vector3(0, -0.14, 0));
+      // Pull focus distance back proportionally on narrow portrait screens so the full 2.17m canvas frames cleanly without side cropping!
+      const cw = Math.max(1, container?.clientWidth ?? window.innerWidth);
+      const ch = Math.max(1, container?.clientHeight ?? window.innerHeight);
+      const aspect = cw / ch;
+      const focusDist =
+        aspect < 0.85
+          ? Math.min(3.45, 2.2 / Math.max(0.62, aspect * 1.32))
+          : 2.2;
+      const verticalOffset = aspect < 0.85 ? -0.28 : -0.14;
+
+      const targetCamPos = worldPos
+        .clone()
+        .addScaledVector(worldNormal, focusDist);
+      const targetLook = worldPos
+        .clone()
+        .add(new THREE.Vector3(0, verticalOffset, 0));
 
       navRef.current.velocity = 0;
       navRef.current.stepTargetAngle = null;
@@ -703,7 +724,7 @@ export function CurvedGalleryRoom3D({
     }
 
     function onPointerMove(e: PointerEvent) {
-      updatePointer(e.clientX, e.clientY);
+      updatePointer(e.clientX, e.clientY, e.pointerType);
       if (!isDown) return;
 
       const dx = e.clientX - lastX;
@@ -713,8 +734,9 @@ export function CurvedGalleryRoom3D({
       }
       navRef.current.userInteracted = true;
       navRef.current.stepTargetAngle = null;
-      navRef.current.velocity = -dx * 0.0018;
-      navRef.current.angle -= dx * 0.002;
+      const sensitivity = e.pointerType === "touch" ? 0.0032 : 0.002;
+      navRef.current.velocity = -dx * (sensitivity * 0.9);
+      navRef.current.angle -= dx * sensitivity;
     }
 
     function onPointerUp(e: PointerEvent) {
@@ -723,8 +745,8 @@ export function CurvedGalleryRoom3D({
       setDragging(false);
 
       const dist = Math.hypot(e.clientX - downX, e.clientY - downY);
-      if (dist < 7) {
-        updatePointer(e.clientX, e.clientY);
+      if (dist < 9) {
+        updatePointer(e.clientX, e.clientY, e.pointerType);
         raycaster.setFromCamera(pointerNdc, camera);
         const hits = raycaster.intersectObjects(clickablePaintings, false);
         if (hits.length > 0) {
@@ -756,8 +778,13 @@ export function CurvedGalleryRoom3D({
       if (!container) return;
       const w = Math.max(1, container.clientWidth);
       const h = Math.max(1, container.clientHeight);
-      camera.aspect = w / h;
-      camera.fov = w < 720 ? 68 : 62;
+      const aspect = w / h;
+      camera.aspect = aspect;
+      // Widen vertical FOV smoothly on tall portrait viewports so horizontal corridor breadth stays generous
+      camera.fov =
+        aspect < 0.9
+          ? Math.min(82, Math.round(58 / Math.pow(Math.max(0.38, aspect), 0.42)))
+          : 62;
       camera.updateProjectionMatrix();
       renderer.setSize(w, h);
     }
@@ -900,8 +927,8 @@ export function CurvedGalleryRoom3D({
         setActivePlateIdx(nearestSlot.plateIndex);
       }
 
-      // Raycast hover cursor pill
-      if (pointerInside && !isDown && !nav.focus) {
+      // Raycast hover cursor pill (fine mouse pointers only)
+      if (pointerInside && isFineMouse && !isDown && !nav.focus) {
         raycaster.setFromCamera(pointerNdc, camera);
         const hits = raycaster.intersectObjects(clickablePaintings, false);
         setHoveringArt(hits.length > 0);
@@ -940,10 +967,10 @@ export function CurvedGalleryRoom3D({
 
   return (
     <div className="relative h-dvh w-full overflow-hidden select-none">
-      {/* Full-Bleed Three.js Rotunda Gallery */}
+      {/* Full-Bleed Three.js Rotunda Gallery (touch-none enables smooth 1-finger drag on mobile!) */}
       <div
         ref={stageRef}
-        className={`h-full w-full ${
+        className={`h-full w-full touch-none ${
           hoveringArt
             ? "cursor-pointer"
             : dragging
@@ -965,94 +992,117 @@ export function CurvedGalleryRoom3D({
 
       {/* Bottom-Center Synchronized Gallery Caption / Closer Focus HUD */}
       {focusedPlate ? (
-        <>
-          <div
-            aria-hidden="true"
-            className="pointer-events-none fixed inset-x-0 bottom-0 z-10 h-64 bg-gradient-to-t from-black/82 via-black/48 to-transparent"
-          />
-          <div className="pointer-events-none fixed inset-x-0 bottom-7 z-20 flex flex-col items-center px-6 text-center text-white">
-            <div className="voice-chrome text-white/75">
-              {focusedPlate.meta}
-            </div>
-            <h1 className="voice-display mt-1.5 text-[clamp(1.6rem,3.1vw,2.45rem)] text-white">
-              {focusedPlate.title}
-            </h1>
-            <p className="voice-serif mt-1.5 max-w-lg text-[15px] leading-snug text-white/90">
-              {focusedPlate.desc}
-            </p>
+        <div className="pointer-events-none fixed inset-x-0 bottom-0 z-20 flex flex-col items-center bg-gradient-to-t from-black/92 via-black/78 to-transparent px-5 pt-20 pb-[max(1.25rem,env(safe-area-inset-bottom))] text-center text-white">
+          <div className="voice-chrome text-white/75">{focusedPlate.meta}</div>
+          <h1 className="voice-display mt-1.5 max-w-[34rem] text-[clamp(1.45rem,3.1vw,2.45rem)] text-balance text-white">
+            {focusedPlate.title}
+          </h1>
+          <p className="voice-serif mt-1.5 max-w-lg text-[14.5px] leading-snug text-balance text-white/90 sm:text-[15px]">
+            {focusedPlate.desc}
+          </p>
 
-            <div className="pointer-events-auto mt-3.5 flex flex-wrap items-center justify-center gap-6">
-              <button
-                type="button"
-                onClick={exitCloserFocus}
-                className="voice-chrome inline-flex cursor-pointer items-center gap-1.5 border-b border-white pb-1 text-[11px] text-white transition-opacity hover:opacity-70"
-              >
-                <span>{copy.stepBack}</span>
-              </button>
-
-              {focusedPlate.liveEmbeddable && focusedPlate.url ? (
-                <button
-                  type="button"
-                  onClick={() => onOpenLiveSandbox(focusedPlate)}
-                  className="voice-chrome inline-flex cursor-pointer items-center gap-1.5 border-b border-white pb-1 text-[11px] text-white transition-opacity hover:opacity-70"
-                >
-                  <Play className="h-2.5 w-2.5 fill-current" />
-                  <span>{copy.tryLive}</span>
-                </button>
-              ) : null}
-
-              {focusedPlate.url ? (
-                <a
-                  href={focusedPlate.url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="voice-chrome border-b border-white/65 pb-1 text-[11px] text-white/90 transition-opacity hover:opacity-70"
-                >
-                  {copy.launchSite}
-                </a>
-              ) : focusedPlate.repoUrl ? (
-                <a
-                  href={focusedPlate.repoUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="voice-chrome border-b border-white/65 pb-1 text-[11px] text-white/90 transition-opacity hover:opacity-70"
-                >
-                  {copy.viewSource}
-                </a>
-              ) : null}
-            </div>
-
+          <div className="pointer-events-auto mt-2.5 flex flex-wrap items-center justify-center gap-x-5 gap-y-1">
             <button
               type="button"
               onClick={exitCloserFocus}
-              aria-label="Close closer view"
-              className="group pointer-events-auto fixed top-[calc(var(--bar-h)+0.8rem)] left-[var(--edge)] flex h-10 w-10 cursor-pointer items-center justify-center rounded-full bg-[#242423]/80 text-white backdrop-blur-md transition-colors hover:bg-[#111110]"
+              className="voice-chrome inline-flex min-h-10 cursor-pointer items-center gap-1.5 text-[11px] text-white transition-opacity hover:opacity-70"
             >
-              <X className="h-4 w-4 transition-transform duration-300 group-hover:rotate-90" />
+              <span className="border-b border-white pb-0.5">
+                {copy.stepBack}
+              </span>
             </button>
+
+            {focusedPlate.liveEmbeddable && focusedPlate.url ? (
+              <button
+                type="button"
+                onClick={() => onOpenLiveSandbox(focusedPlate)}
+                className="voice-chrome inline-flex min-h-10 cursor-pointer items-center gap-1.5 text-[11px] text-white transition-opacity hover:opacity-70"
+              >
+                <Play className="h-2.5 w-2.5 fill-current" />
+                <span className="border-b border-white pb-0.5">
+                  {copy.tryLive}
+                </span>
+              </button>
+            ) : null}
+
+            {focusedPlate.url ? (
+              <a
+                href={focusedPlate.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="voice-chrome inline-flex min-h-10 items-center text-[11px] text-white/90 transition-opacity hover:opacity-70"
+              >
+                <span className="border-b border-white/65 pb-0.5">
+                  {copy.launchSite}
+                </span>
+              </a>
+            ) : focusedPlate.repoUrl ? (
+              <a
+                href={focusedPlate.repoUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="voice-chrome inline-flex min-h-10 items-center text-[11px] text-white/90 transition-opacity hover:opacity-70"
+              >
+                <span className="border-b border-white/65 pb-0.5">
+                  {copy.viewSource}
+                </span>
+              </a>
+            ) : null}
           </div>
-        </>
+
+          <button
+            type="button"
+            onClick={exitCloserFocus}
+            aria-label="Close closer view"
+            className="group pointer-events-auto fixed top-[calc(var(--bar-h)+0.6rem)] left-[var(--edge)] flex h-10 w-10 cursor-pointer items-center justify-center rounded-full bg-[#242423]/88 text-white backdrop-blur-md transition-colors hover:bg-[#111110]"
+          >
+            <X className="h-4 w-4 transition-transform duration-300 group-hover:rotate-90" />
+          </button>
+        </div>
       ) : activeCollection ? (
         <div
-          className={`pointer-events-none fixed inset-x-0 bottom-7 z-20 flex flex-col items-center px-6 text-center ${
-            isLight ? "text-[#111110]" : "text-white"
+          className={`pointer-events-none fixed inset-x-0 bottom-0 z-20 flex flex-col items-center px-4 pt-12 pb-[max(1.1rem,env(safe-area-inset-bottom))] text-center md:pb-6 ${
+            isLight
+              ? "bg-gradient-to-t from-[#eae8e2]/88 via-[#eae8e2]/40 to-transparent text-[#111110] md:bg-none"
+              : "bg-gradient-to-t from-black/75 via-black/32 to-transparent text-white md:bg-none"
           }`}
         >
-          <div className="voice-chrome opacity-60">
-            {copy.walkingPast}
+          <div className="voice-chrome opacity-70">{copy.walkingPast}</div>
+
+          {/* Mobile includes 40x40 ← / → stepper buttons flanking the title */}
+          <div className="mt-1.5 flex w-full max-w-md items-center justify-between gap-3 md:justify-center">
+            <button
+              type="button"
+              onClick={() => stepCollection(-1)}
+              aria-label={copy.prevAria}
+              className="pointer-events-auto flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-full bg-[#3a3a38]/80 text-white backdrop-blur-md md:hidden"
+            >
+              <ArrowLeft className="h-4 w-4 stroke-[1.5]" />
+            </button>
+
+            <h1 className="voice-display text-[clamp(1.5rem,3.4vw,2.65rem)] text-balance">
+              {activeCollection.title}
+            </h1>
+
+            <button
+              type="button"
+              onClick={() => stepCollection(1)}
+              aria-label={copy.nextAria}
+              className="pointer-events-auto flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-full bg-[#3a3a38]/80 text-white backdrop-blur-md md:hidden"
+            >
+              <ArrowRight className="h-4 w-4 stroke-[1.5]" />
+            </button>
           </div>
 
-          <h1 className="voice-display mt-1.5 text-[clamp(1.75rem,3.4vw,2.65rem)]">
-            {activeCollection.title}
-          </h1>
-
-          <div className="pointer-events-auto mt-2 flex items-center gap-6">
+          <div className="pointer-events-auto mt-0.5 flex items-center gap-6">
             <button
               type="button"
               onClick={() => onOpenLiveSandbox(activePlate)}
-              className="voice-chrome cursor-pointer border-b border-current pb-0.5 text-[11px] transition-opacity hover:opacity-65"
+              className="voice-chrome inline-flex min-h-10 cursor-pointer items-center text-[11px] transition-opacity hover:opacity-65"
             >
-              {copy.enterWork}
+              <span className="border-b border-current pb-0.5">
+                {copy.enterWork}
+              </span>
             </button>
           </div>
         </div>

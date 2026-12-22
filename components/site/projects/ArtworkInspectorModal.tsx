@@ -63,13 +63,13 @@ export function ArtworkInspectorModal({
           transition={{ duration: 0.32, ease: GALLERY_EASE }}
           className="fixed inset-0 z-50 overflow-y-auto bg-bg text-ink"
         >
-          <div className="mx-auto flex min-h-dvh max-w-[1380px] flex-col justify-between px-[var(--edge)] py-7 sm:py-9">
+          <div className="mx-auto flex min-h-dvh max-w-[1380px] flex-col justify-between px-[var(--edge)] pt-5 pb-[max(1.75rem,env(safe-area-inset-bottom))] sm:py-9">
             {/* Top Bar */}
-            <div className="flex items-center justify-between border-b border-line pb-4">
+            <div className="flex items-center justify-between border-b border-line pb-3.5">
               <button
                 type="button"
                 onClick={onClose}
-                className="voice-serif cursor-pointer text-[16px] text-dim transition-colors hover:text-ink"
+                className="voice-serif inline-flex min-h-10 cursor-pointer items-center text-[16px] text-dim transition-colors hover:text-ink"
               >
                 {copy.backToWall}
               </button>
@@ -82,14 +82,14 @@ export function ArtworkInspectorModal({
                 type="button"
                 onClick={onClose}
                 aria-label="Close"
-                className="group flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border border-line text-ink transition-colors hover:border-line-strong"
+                className="group flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border border-line text-ink transition-colors hover:border-line-strong"
               >
                 <X className="h-4 w-4 transition-transform duration-300 group-hover:rotate-90" />
               </button>
             </div>
 
             {/* Shutabug PDP Asymmetric 2-Column Layout (--gap-columns: 94px on desktop) */}
-            <div className="my-auto grid grid-cols-1 items-start gap-10 py-10 lg:grid-cols-[1.32fr_1fr] lg:gap-[94px]">
+            <div className="my-auto grid grid-cols-1 items-start gap-7 py-6 sm:gap-10 sm:py-10 lg:grid-cols-[1.32fr_1fr] lg:gap-[94px]">
               {/* Left Column: Full-bleed 0px-radius artwork or Live 3D Sandbox */}
               <motion.div
                 initial={{ opacity: 0, y: 14 }}
@@ -143,7 +143,7 @@ export function ArtworkInspectorModal({
                         setIframeReady(false);
                         setSandboxOpen((prev) => !prev);
                       }}
-                      className="voice-chrome inline-flex cursor-pointer items-center gap-2 rounded-[2px] border border-line-strong px-3.5 py-1.5 text-ink transition-colors hover:bg-ink hover:text-bg"
+                      className="voice-chrome inline-flex min-h-9 cursor-pointer items-center gap-2 rounded-[2px] border border-line-strong px-3.5 py-1.5 text-ink transition-colors hover:bg-ink hover:text-bg"
                     >
                       <Play className="h-2.5 w-2.5 fill-current" />
                       <span>

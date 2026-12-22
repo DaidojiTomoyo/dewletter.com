@@ -20,11 +20,6 @@ interface AboutPageClientProps {
 
 const POWER3_OUT = [0.22, 1, 0.36, 1] as const;
 
-/**
- * Scroll-scrubbed centered narrow-column bio paragraph (shutabug .about-hero-line mechanic):
- * Scrubs opacity 0.14 -> 1.0 as it rises from bottom into mid-screen,
- * then gently fades 1.0 -> 0.22 as it scrolls up past 32% viewport height!
- */
 function ScrubbedBioParagraph({ text }: { text: string }) {
   const ref = useRef<HTMLParagraphElement>(null);
   const { scrollYProgress } = useScroll({
@@ -34,29 +29,28 @@ function ScrubbedBioParagraph({ text }: { text: string }) {
 
   const opacity = useTransform(
     scrollYProgress,
-    [0, 0.28, 0.72, 1],
-    [0.14, 1, 1, 0.2]
+    [0, 0.26, 0.74, 1],
+    [0.18, 1, 1, 0.22]
   );
 
   return (
     <motion.p
       ref={ref}
       style={{ opacity }}
-      className="voice-serif text-center text-[max(15px,calc(18.5*var(--u)))] leading-[1.36] text-ink"
+      className="voice-serif text-center text-[clamp(16px,2.2vw,18.5px)] leading-[1.48] text-balance text-ink"
     >
       {text}
     </motion.p>
   );
 }
 
-/** Flanking architectural corner-cut bracket SVG matching shutabug .cHHdOa_cut */
 function FlankingBracketSvg({ mirrored = false }: { mirrored?: boolean }) {
   return (
     <svg
       viewBox="0 0 30 54"
       fill="none"
       aria-hidden="true"
-      className={`h-13 w-7 shrink-0 text-line-strong ${
+      className={`h-12 w-6 shrink-0 text-line-strong sm:h-13 sm:w-7${
         mirrored ? " -scale-x-100" : ""
       }`}
     >
@@ -89,13 +83,12 @@ export function AboutPageClient({ locale, dict }: AboutPageClientProps) {
     }
   }, []);
 
-  // Fade out the sticky 3-slot display words once user scrolls deep into the lower sections
   const heroWrapRef = useRef<HTMLDivElement>(null);
   const { scrollYProgress: heroProgress } = useScroll({
     target: heroWrapRef,
     offset: ["start start", "end start"],
   });
-  const namesOpacity = useTransform(heroProgress, [0, 0.52, 0.82], [1, 1, 0]);
+  const namesOpacity = useTransform(heroProgress, [0, 0.5, 0.8], [1, 1, 0]);
 
   const marqueeItems = [...SITE.stack, ...SITE.stack];
 
@@ -107,15 +100,7 @@ export function AboutPageClient({ locale, dict }: AboutPageClientProps) {
       <SiteHeader locale={locale} dict={dict} activeRoute="about" />
 
       <main className="relative z-10">
-        {/* ====================================================================
-            HERO + SCROLL-SCRUBBED CENTERED BIO COLUMN (Exact shutabug /info layout!)
-            - Sticky 3-slot scattered display typography:
-              Slot 0 (“DEWLETTER”) centered at top: 16.8vh
-              Slot 1 (DAIDOJI) left at top: 35.7vh
-              Slot 2 (TOMOYO) right at top: 35.7vh
-            - Bio column starts at padding-top: 78vh so paragraph 1 peeks cleanly
-              at the bottom of the first viewport over the carved bust base!
-           ==================================================================== */}
+        {/* HERO + SCROLL-SCRUBBED CENTERED BIO COLUMN */}
         <div ref={heroWrapRef} className="relative">
           {/* Sticky 3-Slot Scattered Display Name Layer */}
           <motion.div
@@ -127,17 +112,17 @@ export function AboutPageClient({ locale, dict }: AboutPageClientProps) {
               initial={{ opacity: 0, y: "38%", filter: "blur(12px)" }}
               animate={{ opacity: 1, y: "0%", filter: "blur(0px)" }}
               transition={{ duration: 1.1, ease: POWER3_OUT }}
-              className="voice-display absolute top-[16.8vh] left-1/2 -translate-x-1/2 text-[max(2.6rem,calc(114*var(--u)))] leading-none whitespace-nowrap text-ink"
+              className="voice-display absolute top-[15.5vh] left-1/2 -translate-x-1/2 text-[clamp(2.35rem,9.5vw,7.15rem)] leading-none whitespace-nowrap text-ink sm:top-[16.8vh] sm:text-[max(2.6rem,calc(114*var(--u)))]"
             >
               {SITE.moniker}
             </motion.div>
 
-            {/* Slot 1: Left (DAIDOJI) */}
+            {/* Slot 1: Left (DAIDOJI) — staggered slightly higher on portrait mobile, aligned at 35.7vh on sm+ */}
             <motion.h1
               initial={{ opacity: 0, y: "38%", filter: "blur(12px)" }}
               animate={{ opacity: 1, y: "0%", filter: "blur(0px)" }}
               transition={{ duration: 1.1, delay: 0.13, ease: POWER3_OUT }}
-              className="voice-display absolute top-[35.7vh] left-[max(var(--edge),calc(50%-625*var(--u)))] text-[max(2.5rem,calc(114*var(--u)))] leading-none text-ink"
+              className="voice-display absolute top-[31vh] left-[var(--edge)] text-[clamp(2.25rem,9vw,7.15rem)] leading-none text-ink sm:top-[35.7vh] sm:left-[max(var(--edge),calc(50%-625*var(--u)))] sm:text-[max(2.5rem,calc(114*var(--u)))]"
             >
               {SITE.firstName}
             </motion.h1>
@@ -147,18 +132,18 @@ export function AboutPageClient({ locale, dict }: AboutPageClientProps) {
               initial={{ opacity: 0, y: "38%", filter: "blur(12px)" }}
               animate={{ opacity: 1, y: "0%", filter: "blur(0px)" }}
               transition={{ duration: 1.1, delay: 0.26, ease: POWER3_OUT }}
-              className="voice-display absolute top-[35.7vh] right-[max(var(--edge),calc(50%-535*var(--u)))] text-[max(2.5rem,calc(114*var(--u)))] leading-none text-ink"
+              className="voice-display absolute top-[40vh] right-[var(--edge)] text-[clamp(2.25rem,9vw,7.15rem)] leading-none text-ink sm:top-[35.7vh] sm:right-[max(var(--edge),calc(50%-535*var(--u)))] sm:text-[max(2.5rem,calc(114*var(--u)))]"
             >
               {SITE.lastName}
             </motion.div>
           </motion.div>
 
-          {/* Centered 480px Narrow Editorial Bio Column overlapping the sticky 100vh stage */}
+          {/* Centered 540px Editorial Bio Column (expands cleanly to full padded width on mobile!) */}
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             transition={{ duration: 1.0, delay: 0.35 }}
-            className="relative z-20 -mt-[100dvh] mx-auto w-[min(88vw,calc(540*var(--u)))] pt-[78dvh] pb-[24dvh]"
+            className="relative z-20 -mt-[100dvh] mx-auto w-full max-w-[36rem] px-[var(--edge)] pt-[74dvh] pb-[20dvh] sm:pt-[78dvh] sm:pb-[24dvh]"
           >
             <div className="space-y-6">
               {copy.bioParagraphs.map((paragraph, idx) => (
@@ -168,32 +153,30 @@ export function AboutPageClient({ locale, dict }: AboutPageClientProps) {
           </motion.div>
         </div>
 
-        {/* ====================================================================
-            DIRECTORY & LINKS (Centered 540*u Column, matching Selected Interviews)
-           ==================================================================== */}
-        <section className="mx-auto w-[min(90vw,calc(580*var(--u)))] py-14">
+        {/* DIRECTORY & LINKS (Full padded width up to 580px — zero overflow on 360px/390px!) */}
+        <section className="mx-auto w-full max-w-[38rem] px-[var(--edge)] py-12 sm:py-14">
           <h2 className="voice-serif text-center text-[19px] text-dim italic">
             {copy.specsHeading}
           </h2>
 
           <ul className="mt-7 divide-y divide-line border-y border-line">
-            <li className="flex items-center justify-between gap-4 py-3.5">
-              <span className="voice-serif text-[16px] text-dim">
+            <li className="flex flex-col gap-1.5 py-3.5 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
+              <span className="voice-serif text-[15.5px] text-dim sm:text-[16px]">
                 {copy.labels.domain}
               </span>
-              <div className="flex items-center gap-3">
+              <div className="flex items-center justify-between gap-3 sm:justify-end">
                 <a
                   href={SITE.url}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="voice-serif text-[16px] text-ink underline decoration-line-strong underline-offset-4 hover:opacity-70"
+                  className="voice-serif inline-flex min-h-9 items-center text-[16px] text-ink underline decoration-line-strong underline-offset-4 hover:opacity-70"
                 >
                   {SITE.domain}
                 </a>
                 <button
                   type="button"
                   onClick={handleCopyDomain}
-                  className="voice-chrome inline-flex cursor-pointer items-center gap-1 text-[10px] text-dim transition-colors hover:text-ink"
+                  className="voice-chrome inline-flex min-h-9 cursor-pointer items-center gap-1.5 rounded-[2px] border border-line px-2.5 text-[10px] text-dim transition-colors hover:border-ink hover:text-ink"
                 >
                   {copied ? (
                     <>
@@ -210,77 +193,75 @@ export function AboutPageClient({ locale, dict }: AboutPageClientProps) {
               </div>
             </li>
 
-            <li className="flex items-center justify-between gap-4 py-3.5">
-              <span className="voice-serif text-[16px] text-dim">
+            <li className="flex flex-col gap-1 py-3.5 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
+              <span className="voice-serif text-[15.5px] text-dim sm:text-[16px]">
                 {copy.labels.scenery}
               </span>
               <a
                 href={SITE.works.scenery.url}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="voice-serif inline-flex items-center gap-1 text-[16px] text-ink underline decoration-line-strong underline-offset-4 hover:opacity-70"
+                className="voice-serif inline-flex min-h-9 w-fit items-center gap-1 text-[16px] text-ink underline decoration-line-strong underline-offset-4 hover:opacity-70"
               >
                 <span>{SITE.works.scenery.domain}</span>
-                <ArrowUpRight className="h-3.5 w-3.5 text-dim" />
+                <ArrowUpRight className="h-3.5 w-3.5 shrink-0 text-dim" />
               </a>
             </li>
 
-            <li className="flex items-center justify-between gap-4 py-3.5">
-              <span className="voice-serif text-[16px] text-dim">
+            <li className="flex flex-col gap-1 py-3.5 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
+              <span className="voice-serif text-[15.5px] text-dim sm:text-[16px]">
                 {copy.labels.christmas}
               </span>
               <a
                 href={SITE.works.christmas.url}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="voice-serif inline-flex items-center gap-1 text-[16px] text-ink underline decoration-line-strong underline-offset-4 hover:opacity-70"
+                className="voice-serif inline-flex min-h-9 w-fit items-center gap-1 text-[16px] text-ink underline decoration-line-strong underline-offset-4 hover:opacity-70"
               >
                 <span>{SITE.works.christmas.domain}</span>
-                <ArrowUpRight className="h-3.5 w-3.5 text-dim" />
+                <ArrowUpRight className="h-3.5 w-3.5 shrink-0 text-dim" />
               </a>
             </li>
 
-            <li className="flex items-center justify-between gap-4 py-3.5">
-              <span className="voice-serif text-[16px] text-dim">
+            <li className="flex flex-col gap-1 py-3.5 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
+              <span className="voice-serif text-[15.5px] text-dim sm:text-[16px]">
                 {copy.labels.github}
               </span>
               <a
                 href={SITE.githubUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="voice-serif inline-flex items-center gap-1 text-[16px] text-ink underline decoration-line-strong underline-offset-4 hover:opacity-70"
+                className="voice-serif inline-flex min-h-9 w-fit items-center gap-1 text-[16px] text-ink underline decoration-line-strong underline-offset-4 hover:opacity-70"
               >
                 <span>@{SITE.githubHandle}</span>
-                <ArrowUpRight className="h-3.5 w-3.5 text-dim" />
+                <ArrowUpRight className="h-3.5 w-3.5 shrink-0 text-dim" />
               </a>
             </li>
 
-            <li className="flex items-center justify-between gap-4 py-3.5">
-              <span className="voice-serif text-[16px] text-dim">
+            <li className="flex flex-col gap-1 py-3.5 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
+              <span className="voice-serif text-[15.5px] text-dim sm:text-[16px]">
                 {copy.labels.source}
               </span>
               <a
                 href={SITE.repoUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="voice-serif inline-flex items-center gap-1 text-[16px] text-ink underline decoration-line-strong underline-offset-4 hover:opacity-70"
+                className="voice-serif inline-flex min-h-9 max-w-full items-center gap-1 text-[16px] break-all text-ink underline decoration-line-strong underline-offset-4 hover:opacity-70"
               >
                 <span>{SITE.repoFullName}</span>
-                <ArrowUpRight className="h-3.5 w-3.5 text-dim" />
+                <ArrowUpRight className="h-3.5 w-3.5 shrink-0 text-dim" />
               </a>
             </li>
           </ul>
         </section>
 
-        {/* ====================================================================
-            FLANKING CORNER-BRACKETED DUAL-REEL MEDIUMS MARQUEE (shutabug .cHHdOa_clients)
-           ==================================================================== */}
-        <section className="mx-auto w-[min(90vw,calc(540*var(--u)))] py-14">
+        {/* FLANKING CORNER-BRACKETED DUAL-REEL MEDIUMS MARQUEE */}
+        <section className="mx-auto w-full max-w-[36rem] px-[var(--edge)] py-12 sm:py-14">
           <h2 className="voice-serif text-center text-[19px] text-dim italic">
             {copy.mediumsHeading}
           </h2>
 
-          <div className="mt-6 flex items-center gap-3">
+          <div className="mt-6 flex items-center gap-2.5 sm:gap-3">
             <FlankingBracketSvg />
 
             <div
@@ -290,7 +271,7 @@ export function AboutPageClient({ locale, dict }: AboutPageClientProps) {
                 WebkitMaskImage:
                   "linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent)",
               }}
-              className="flex-1 space-y-2.5 overflow-hidden py-1"
+              className="min-w-0 flex-1 space-y-2.5 overflow-hidden py-1"
             >
               <div className="marquee-track-left flex w-max items-center gap-9">
                 {marqueeItems.map((item, i) => (
@@ -319,11 +300,9 @@ export function AboutPageClient({ locale, dict }: AboutPageClientProps) {
           </div>
         </section>
 
-        {/* ====================================================================
-            SELECTED PROJECTS — 106PX DISPLAY HEADER + 3D ELLIPTICAL RING CAROUSEL
-           ==================================================================== */}
-        <section className="pt-20 pb-16 sm:pt-28">
-          <h2 className="voice-display px-[var(--edge)] text-center text-[max(2.6rem,calc(116*var(--u)))] leading-[0.92] text-ink">
+        {/* SELECTED PROJECTS — DISPLAY HEADER + 3D ELLIPTICAL RING CAROUSEL */}
+        <section className="pt-16 pb-14 sm:pt-28 sm:pb-16">
+          <h2 className="voice-display px-[var(--edge)] text-center text-[clamp(2.35rem,9vw,7.25rem)] leading-[0.92] text-ink sm:text-[max(2.6rem,calc(116*var(--u)))]">
             {copy.projectsHeading}
           </h2>
 
@@ -336,21 +315,19 @@ export function AboutPageClient({ locale, dict }: AboutPageClientProps) {
           </div>
         </section>
 
-        {/* ====================================================================
-            BLUR-RISE CLOSING MONOGRAPH CTA
-           ==================================================================== */}
+        {/* CLOSING MONOGRAPH CTA */}
         <motion.section
-          initial={{ opacity: 0, y: 28, filter: "blur(10px)" }}
+          initial={{ opacity: 0, y: 20, filter: "blur(6px)" }}
           whileInView={{ opacity: 1, y: 0, filter: "blur(0px)" }}
-          viewport={{ once: true, amount: 0.35 }}
-          transition={{ duration: 0.85, ease: POWER3_OUT }}
-          className="mx-auto max-w-[640px] px-[var(--edge)] pt-10 pb-28 text-center"
+          viewport={{ once: true, amount: 0.1 }}
+          transition={{ duration: 0.7, ease: POWER3_OUT }}
+          className="mx-auto max-w-[640px] px-[var(--edge)] pt-6 pb-20 text-center sm:pt-10 sm:pb-28"
         >
           <a
             href={SITE.repoUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="voice-display inline-block text-[clamp(2rem,4.5vw,3.4rem)] text-ink underline decoration-line underline-offset-8 transition-opacity hover:opacity-70"
+            className="voice-display inline-flex min-h-11 items-center text-[clamp(1.85rem,6vw,3.4rem)] text-ink underline decoration-line underline-offset-8 transition-opacity hover:opacity-70"
           >
             {SITE.domain.toUpperCase()}
           </a>

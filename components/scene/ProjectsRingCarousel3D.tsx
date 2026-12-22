@@ -193,10 +193,15 @@ export function ProjectsRingCarousel3D({
       if (!container) return;
       const w = Math.max(1, container.clientWidth);
       const h = Math.max(1, container.clientHeight);
-      camera.aspect = w / h;
+      const a = w / h;
+      camera.aspect = a;
+      // Pull camera back proportionally on narrow portrait screens so the front card & ring fit cleanly
+      camera.position.z = a < 0.85 ? Math.min(13.2, 8.6 / Math.max(0.55, a)) : 9;
       camera.updateProjectionMatrix();
       renderer.setSize(w, h);
     }
+
+    onResize();
 
     container.addEventListener("pointerdown", onPointerDown);
     window.addEventListener("pointermove", onPointerMove, { passive: true });
@@ -297,7 +302,7 @@ export function ProjectsRingCarousel3D({
     <div className="w-full select-none">
       <div
         ref={stageRef}
-        className={`h-[clamp(22rem,62vh,44rem)] w-full ${
+        className={`h-[clamp(17.5rem,52vh,44rem)] w-full touch-pan-y ${
           hoveringItem
             ? "cursor-pointer"
             : dragging

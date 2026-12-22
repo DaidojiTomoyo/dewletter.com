@@ -52,24 +52,24 @@ export function SiteHeader({
   return (
     <>
       <header className="gallery-topbar fixed inset-x-0 top-0 z-40 flex items-center justify-between px-[var(--edge)]">
-        {/* Left: Sharp Monograph Mark + Clean Kalice/Newsreader Editorial Links (no clunky underline bars!) */}
-        <div className="flex items-center gap-6 sm:gap-8">
+        {/* Left: Sharp Monograph Mark + Editorial Links (all >= 40px tap height!) */}
+        <div className="flex items-center gap-3.5 sm:gap-8">
           <TransitionLink
             href={`/${locale}`}
             aria-label={SITE.name}
-            className="flex items-center text-ink transition-opacity hover:opacity-75"
+            className="inline-flex min-h-10 items-center pr-1 text-ink transition-opacity hover:opacity-75"
           >
-            <PrismMark className="h-[24px] w-[29px]" />
+            <PrismMark className="h-[23px] w-[28px]" />
           </TransitionLink>
 
-          <nav aria-label="Primary" className="flex items-center gap-5 sm:gap-6">
+          <nav aria-label="Primary" className="flex items-center gap-1 sm:gap-5">
             {navItems.map((item) => {
               const active = item.id === activeRoute;
               return (
                 <TransitionLink
                   key={item.id}
                   href={item.href}
-                  className={`voice-serif text-[16px] transition-colors ${
+                  className={`voice-serif inline-flex min-h-10 items-center px-2 text-[15.5px] transition-colors sm:px-1.5 sm:text-[16px] ${
                     active ? "text-ink" : "text-dim hover:text-ink"
                   }`}
                 >
@@ -80,13 +80,13 @@ export function SiteHeader({
           </nav>
         </div>
 
-        {/* Right: Minimal Controls — GitHub, Sun/Moon Theme Toggle, Locale */}
-        <div className="flex items-center gap-4 sm:gap-5">
+        {/* Right: Minimal Controls — GitHub, 40x40 Theme Toggle, 36x40 Locale Buttons */}
+        <div className="flex items-center gap-1 sm:gap-4">
           <a
             href={SITE.githubUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="voice-serif hidden text-[15.5px] text-dim transition-colors hover:text-ink sm:inline"
+            className="voice-serif hidden min-h-10 items-center px-1.5 text-[15.5px] text-dim transition-colors hover:text-ink sm:inline-flex"
           >
             {dict.topbar.github}
           </a>
@@ -96,7 +96,7 @@ export function SiteHeader({
             onClick={toggleTheme}
             aria-label={dict.topbar.themeAria}
             title={dict.topbar.themeAria}
-            className="flex h-8 w-8 cursor-pointer items-center justify-center text-ink transition-opacity hover:opacity-70"
+            className="flex h-10 w-10 cursor-pointer items-center justify-center text-ink transition-opacity hover:opacity-70"
           >
             {theme === "dark" ? (
               <svg
@@ -137,22 +137,24 @@ export function SiteHeader({
           <div
             role="group"
             aria-label="Language"
-            className="voice-chrome flex items-center gap-1.5 text-[11px]"
+            className="voice-chrome flex items-center text-[11px]"
           >
             <button
               type="button"
               onClick={() => handleLocaleSwitch("zh")}
-              className={`cursor-pointer transition-colors ${
+              className={`inline-flex min-h-10 min-w-9 cursor-pointer items-center justify-center px-1.5 transition-colors ${
                 locale === "zh" ? "text-ink" : "text-dim hover:text-ink"
               }`}
             >
               中
             </button>
-            <span className="text-line-strong">/</span>
+            <span aria-hidden="true" className="text-line-strong">
+              /
+            </span>
             <button
               type="button"
               onClick={() => handleLocaleSwitch("en")}
-              className={`cursor-pointer transition-colors ${
+              className={`inline-flex min-h-10 min-w-9 cursor-pointer items-center justify-center px-1.5 transition-colors ${
                 locale === "en" ? "text-ink" : "text-dim hover:text-ink"
               }`}
             >
@@ -162,12 +164,12 @@ export function SiteHeader({
         </div>
       </header>
 
-      {/* Top-Right Compact GALLERY | LIST Pill Switcher (top: calc(var(--bar-h) + .6rem)) */}
+      {/* Top-Right GALLERY | LIST Pill Switcher (>= 36px touch target height) */}
       {showViewSwitch ? (
         <div
           role="tablist"
           aria-label="Exhibition View"
-          className="gallery-view-switch fixed top-[calc(var(--bar-h)+0.6rem)] right-[var(--edge)] z-30 flex items-center rounded-full border border-white/16 bg-[#242423]/85 p-[3px] backdrop-blur-md"
+          className="gallery-view-switch fixed top-[calc(var(--bar-h)+0.55rem)] right-[var(--edge)] z-30 flex items-center rounded-full border border-white/16 bg-[#242423]/88 p-[3px] backdrop-blur-md"
         >
           {(["gallery", "list"] as const).map((mode) => {
             const active = homeView === mode;
@@ -182,8 +184,8 @@ export function SiteHeader({
                 role="tab"
                 aria-selected={active}
                 onClick={() => setHomeView(mode)}
-                className={`voice-chrome relative cursor-pointer rounded-full px-3.5 py-1 text-[10px] transition-colors ${
-                  active ? "text-[#111110]" : "text-white/70 hover:text-white"
+                className={`voice-chrome relative inline-flex min-h-9 cursor-pointer items-center rounded-full px-4 text-[10px] transition-colors ${
+                  active ? "text-[#111110]" : "text-white/75 hover:text-white"
                 }`}
               >
                 {active ? (
