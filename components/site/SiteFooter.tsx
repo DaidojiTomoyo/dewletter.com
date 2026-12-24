@@ -1,6 +1,7 @@
 "use client";
 
 import { TransitionLink } from "@/components/site/TransitionLink";
+import { useSiteExperience } from "@/components/site/SiteExperienceContext";
 import type { Locale, SiteDictionary } from "@/lib/i18n";
 import { getCurrentYear, SITE } from "@/lib/site";
 
@@ -10,6 +11,7 @@ interface SiteFooterProps {
 }
 
 export function SiteFooter({ locale, dict }: SiteFooterProps) {
+  const { openWechat } = useSiteExperience();
   const year = getCurrentYear();
   const copy = dict.footer;
 
@@ -41,7 +43,14 @@ export function SiteFooter({ locale, dict }: SiteFooterProps) {
           </TransitionLink>
         </div>
 
-        <div className="flex items-center gap-5 md:justify-end">
+        <div className="flex flex-wrap items-center gap-5 md:justify-end">
+          <button
+            type="button"
+            onClick={openWechat}
+            className="voice-serif inline-flex min-h-9 cursor-pointer items-center text-[15px] text-ink underline decoration-line-strong underline-offset-4 transition-opacity hover:opacity-70"
+          >
+            {dict.topbar.wechat}
+          </button>
           <a
             href={SITE.githubUrl}
             target="_blank"

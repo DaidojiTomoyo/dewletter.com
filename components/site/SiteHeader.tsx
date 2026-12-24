@@ -3,6 +3,7 @@
 import { motion } from "motion/react";
 import { PrismMark } from "@/components/site/PrismMark";
 import { TransitionLink } from "@/components/site/TransitionLink";
+import { WechatOfficialModal } from "@/components/site/WechatOfficialModal";
 import { useRouteTransition } from "@/components/site/RouteTransitionProvider";
 import { useSiteExperience } from "@/components/site/SiteExperienceContext";
 import {
@@ -28,7 +29,8 @@ export function SiteHeader({
   activeRoute,
   showViewSwitch = false,
 }: SiteHeaderProps) {
-  const { theme, toggleTheme, homeView, setHomeView } = useSiteExperience();
+  const { theme, toggleTheme, homeView, setHomeView, openWechat } =
+    useSiteExperience();
   const { navigateTo } = useRouteTransition();
 
   function handleLocaleSwitch(next: Locale) {
@@ -80,8 +82,16 @@ export function SiteHeader({
           </nav>
         </div>
 
-        {/* Right: Minimal Controls — GitHub, 40x40 Theme Toggle, 36x40 Locale Buttons */}
+        {/* Right: Minimal Controls — WeChat, GitHub, 40x40 Theme Toggle, 36x40 Locale Buttons */}
         <div className="flex items-center gap-1 sm:gap-4">
+          <button
+            type="button"
+            onClick={openWechat}
+            className="voice-serif hidden min-h-10 cursor-pointer items-center px-1.5 text-[15.5px] text-dim transition-colors hover:text-ink sm:inline-flex"
+          >
+            {dict.topbar.wechat}
+          </button>
+
           <a
             href={SITE.githubUrl}
             target="_blank"
@@ -201,6 +211,7 @@ export function SiteHeader({
           })}
         </div>
       ) : null}
+      <WechatOfficialModal dict={dict} />
     </>
   );
 }

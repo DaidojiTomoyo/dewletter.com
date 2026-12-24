@@ -26,9 +26,18 @@ export interface SiteDictionary {
     works: string;
     info: string;
     github: string;
+    wechat: string;
     themeAria: string;
     viewGallery: string;
     viewList: string;
+  };
+  wechat: {
+    kicker: string;
+    scanHint: string;
+    copyName: string;
+    copiedName: string;
+    qrBadge: string;
+    closeAria: string;
   };
   gallery: {
     walkingPast: string;
@@ -46,6 +55,7 @@ export interface SiteDictionary {
     noteTitle: string;
     noteBody: string;
     noteAction: string;
+    noteWechat: string;
     closeNoteAria: string;
   };
   inspector: {
@@ -95,6 +105,7 @@ export interface SiteDictionary {
     copy: string;
     labels: {
       domain: string;
+      wechat: string;
       github: string;
       source: string;
       scenery: string;
@@ -122,9 +133,18 @@ const DICTIONARIES: Record<Locale, SiteDictionary> = {
       works: "Works",
       info: "Info",
       github: "GitHub",
+      wechat: "公众号",
       themeAria: "切换暗室或纸本主题",
       viewGallery: "GALLERY",
       viewList: "LIST",
+    },
+    wechat: {
+      kicker: "WECHAT OFFICIAL // 微信公众号",
+      scanHint: "微信扫码或长按二维码关注",
+      copyName: "复制公众号名称",
+      copiedName: "已复制「又要睡觉了」",
+      qrBadge: "二维码",
+      closeAria: "关闭公众号卡片",
     },
     gallery: {
       walkingPast: "YOU ARE WALKING PAST",
@@ -143,6 +163,7 @@ const DICTIONARIES: Record<Locale, SiteDictionary> = {
       noteBody:
         "展墙陈列《景录》四处三维山水实景、《雪夜圣诞树》与本站开源工程。滚轮或拖拽即可沿弧廊漫步。",
       noteAction: "查看完整列表 →",
+      noteWechat: "公众号 · 又要睡觉了",
       closeNoteAria: "折起便签",
     },
     inspector: {
@@ -221,6 +242,7 @@ const DICTIONARIES: Record<Locale, SiteDictionary> = {
       copy: "Copy",
       labels: {
         domain: "Primary Domain",
+        wechat: "微信公众号",
         github: "GitHub Profile",
         source: "Site Open-Source Repo",
         scenery: "Scenery · 景录 (04 Scenes)",
@@ -246,9 +268,18 @@ const DICTIONARIES: Record<Locale, SiteDictionary> = {
       works: "Works",
       info: "Info",
       github: "GitHub",
+      wechat: "WeChat",
       themeAria: "Toggle Dark or Light theme",
       viewGallery: "GALLERY",
       viewList: "LIST",
+    },
+    wechat: {
+      kicker: "WECHAT OFFICIAL ACCOUNT",
+      scanHint: "Scan or long-press QR code in WeChat to follow",
+      copyName: "Copy Account Name",
+      copiedName: "Copied “又要睡觉了”",
+      qrBadge: "QR Code",
+      closeAria: "Close WeChat card",
     },
     gallery: {
       walkingPast: "YOU ARE WALKING PAST",
@@ -267,6 +298,7 @@ const DICTIONARIES: Record<Locale, SiteDictionary> = {
       noteBody:
         "Exhibiting four 3D landscapes from Scenery, Snowy Night Tree, and the open-source dewletter.com. Scroll or drag to walk the corridor.",
       noteAction: "Open List Index →",
+      noteWechat: "WeChat · 又要睡觉了",
       closeNoteAria: "Fold note",
     },
     inspector: {
@@ -345,6 +377,7 @@ const DICTIONARIES: Record<Locale, SiteDictionary> = {
       copy: "Copy",
       labels: {
         domain: "Primary Domain",
+        wechat: "WeChat Official",
         github: "GitHub Profile",
         source: "Site Open-Source Repo",
         scenery: "Scenery (04 3D Scenes)",

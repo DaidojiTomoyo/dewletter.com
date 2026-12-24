@@ -2,7 +2,7 @@
 
 import { useCallback, useMemo, useRef, useState } from "react";
 import { motion, useScroll, useTransform } from "motion/react";
-import { ArrowUpRight, Check, Copy } from "lucide-react";
+import { ArrowUpRight, Check, Copy, QrCode } from "lucide-react";
 import { InfoSculpture3D } from "@/components/scene/InfoSculpture3D";
 import { ProjectsRingCarousel3D } from "@/components/scene/ProjectsRingCarousel3D";
 import { SiteHeader } from "@/components/site/SiteHeader";
@@ -64,7 +64,7 @@ function FlankingBracketSvg({ mirrored = false }: { mirrored?: boolean }) {
 }
 
 export function AboutPageClient({ locale, dict }: AboutPageClientProps) {
-  const { theme } = useSiteExperience();
+  const { theme, openWechat } = useSiteExperience();
   const [copied, setCopied] = useState(false);
   const [inspectedPlate, setInspectedPlate] = useState<ExhibitionPlate | null>(
     null
@@ -189,6 +189,29 @@ export function AboutPageClient({ locale, dict }: AboutPageClientProps) {
                       <span>{copy.copy}</span>
                     </>
                   )}
+                </button>
+              </div>
+            </li>
+
+            <li className="flex flex-col gap-1.5 py-3.5 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
+              <span className="voice-serif text-[15.5px] text-dim sm:text-[16px]">
+                {copy.labels.wechat}
+              </span>
+              <div className="flex items-center justify-between gap-3 sm:justify-end">
+                <button
+                  type="button"
+                  onClick={openWechat}
+                  className="voice-serif inline-flex min-h-9 cursor-pointer items-center text-[16px] text-ink underline decoration-line-strong underline-offset-4 transition-opacity hover:opacity-70"
+                >
+                  {SITE.wechat.name}
+                </button>
+                <button
+                  type="button"
+                  onClick={openWechat}
+                  className="voice-chrome inline-flex min-h-9 cursor-pointer items-center gap-1.5 rounded-[2px] border border-line px-2.5 text-[10px] text-dim transition-colors hover:border-ink hover:text-ink"
+                >
+                  <QrCode className="h-3 w-3" />
+                  <span>{dict.wechat.qrBadge}</span>
                 </button>
               </div>
             </li>

@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { motion } from "motion/react";
 import { X } from "lucide-react";
+import { useSiteExperience } from "@/components/site/SiteExperienceContext";
 import type { SiteDictionary } from "@/lib/i18n";
 
 interface CuratorNoteCardProps {
@@ -23,6 +24,7 @@ export function CuratorNoteCard({
   ready,
   onSwitchToList,
 }: CuratorNoteCardProps) {
+  const { openWechat } = useSiteExperience();
   const [mounted, setMounted] = useState(false);
   const [folding, setFolding] = useState(false);
   const [gone, setGone] = useState(false);
@@ -132,13 +134,21 @@ export function CuratorNoteCard({
           {copy.noteBody}
         </p>
 
-        <div className="mt-4 border-t border-line pt-3">
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-line pt-3">
           <button
             type="button"
             onClick={onSwitchToList}
             className="voice-chrome cursor-pointer border-b border-current pb-0.5 text-[10.5px] transition-opacity hover:opacity-70"
           >
             {copy.noteAction}
+          </button>
+
+          <button
+            type="button"
+            onClick={openWechat}
+            className="voice-serif cursor-pointer border-b border-line-strong pb-0.5 text-[13px] text-dim transition-colors hover:border-current hover:text-ink"
+          >
+            {copy.noteWechat}
           </button>
         </div>
       </motion.aside>

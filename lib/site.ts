@@ -14,6 +14,10 @@ export const SITE = {
   repoName: "dewletter.com",
   repoFullName: "DaidojiTomoyo/dewletter.com",
   repoUrl: "https://github.com/DaidojiTomoyo/dewletter.com",
+  wechat: {
+    name: "又要睡觉了",
+    qrImage: "/wechat-qr.png",
+  },
   stack: [
     "Next.js",
     "React 19",

@@ -21,6 +21,9 @@ interface SiteExperienceContextValue {
   setHomeView: (next: ExhibitionView) => void;
   bootReady: boolean;
   markBootReady: () => void;
+  wechatOpen: boolean;
+  openWechat: () => void;
+  closeWechat: () => void;
 }
 
 const SiteExperienceContext = createContext<SiteExperienceContextValue | null>(
@@ -40,6 +43,7 @@ export function SiteExperienceProvider({ children }: { children: ReactNode }) {
   const [theme, setThemeState] = useState<GalleryTheme>("dark");
   const [homeView, setHomeView] = useState<ExhibitionView>("gallery");
   const [bootReady, setBootReady] = useState(false);
+  const [wechatOpen, setWechatOpen] = useState(false);
 
   useEffect(() => {
     applyThemeAttr(theme);
@@ -92,6 +96,14 @@ export function SiteExperienceProvider({ children }: { children: ReactNode }) {
     setBootReady(true);
   }, []);
 
+  const openWechat = useCallback(() => {
+    setWechatOpen(true);
+  }, []);
+
+  const closeWechat = useCallback(() => {
+    setWechatOpen(false);
+  }, []);
+
   const value = useMemo<SiteExperienceContextValue>(
     () => ({
       theme,
@@ -101,8 +113,21 @@ export function SiteExperienceProvider({ children }: { children: ReactNode }) {
       setHomeView,
       bootReady,
       markBootReady,
+      wechatOpen,
+      openWechat,
+      closeWechat,
     }),
-    [bootReady, homeView, markBootReady, setTheme, theme, toggleTheme]
+    [
+      bootReady,
+      closeWechat,
+      homeView,
+      markBootReady,
+      openWechat,
+      setTheme,
+      theme,
+      toggleTheme,
+      wechatOpen,
+    ]
   );
 
   return (
