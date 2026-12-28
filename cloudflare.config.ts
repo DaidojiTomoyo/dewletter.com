@@ -1,5 +1,7 @@
 import { bindings, defineConfig, defineWorker } from "cf/config";
 
+const r2Bucket = process.env.R2_BUCKET?.trim() || "dewletter-assets";
+
 export default defineConfig({
   worker: defineWorker({
     name: "dewletter",
@@ -18,6 +20,7 @@ export default defineConfig({
     },
     env: {
       ASSETS: bindings.assets(),
+      ASSETS_BUCKET: bindings.r2({ name: r2Bucket }),
     },
   }),
 });
